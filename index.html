@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid 
 @media print{body>*:not(#pr){display:none!important}#pr{display:block;padding:10px}body{background:#fff;padding:0}}
 .modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}.modal>div{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-height:90vh;overflow:auto}
 </style></head><body>
-<header><h1>🚆 مهندس السكة</h1><span id="net">متصل</span></header>
+<header><h1> مهندس السكة</h1><span id="net">متصل</span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="pr"></div>
@@ -86,7 +86,7 @@ function seed(){
  ['عازل','n','القاهرة – المنصورة','نازل','بنها','TR-066','',23.4,'عازل وصلة مشروخ، مراقبة',18*H,'open']
  ];
  S={seq:100,faults:d.map((x,i)=>({id:i+1,type:x[0],sev:x[1],line:x[2],dir:x[3],station:x[4],track:x[5],cross:x[6],km:x[7],desc:x[8],t:now-x[9],status:x[10],who:WHO[i%5],img:null,
-   ...(x[10]==='done'?{doneAt:now-x[9]+(2+i%4)*H,cause:['فصل وصلة عازل','تلف كابل','مياه أمطار','إهمال صيانة','عازل متآكل'][i%5],fix:'تم تبديل العازل وإعادة الاختبار'}:{})})),pending:[]};
+  ...(x[10]==='done'?{doneAt:now-x[9]+(2+i%4)*H,cause:['فصل وصلة عازل','تلف كابل','مياه أمطار','إهمال صيانة','عازل متآكل'][i%5],fix:'تم تبديل العازل وإعادة الاختبار'}:{})})),pending:[]};
  save();
 }
 if(!S)seed();
@@ -100,7 +100,7 @@ function fday(t){const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()
 function kmf(k){k=Number(k);return Math.floor(k)+'+'+pad(Math.round((k%1)*1000)).slice(0,3).padStart(3,'0')}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function nav(){
- const T=[['add','＋','تسجيل عطل'],['list','☰','الأعطال'],['map','🗺','الخريطة'],['hot','🔥','النقط'],['rep','📄','التقارير']];
+ const T=[['add','＋','تسجيل عطل'],['list','','الأعطال'],['map','','الخريطة'],['hot','','النقط'],['rep','','التقارير']];
  $('#nav').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</button>`).join('');
  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
 }
@@ -133,10 +133,10 @@ function vAdd(){
  $('#gps').onclick=()=>{if(!navigator.geolocation)return toast('GPS غير متاح');toast('جاري تحديد الموقع…');navigator.geolocation.getCurrentPosition(p=>{draft.gps=[p.coords.latitude,p.coords.longitude];toast('تم تسجيل إحداثيات GPS، اكتب الكيلومتر من اللوحة');},()=>toast('تعذر GPS، اكتب الكيلومتر'),{timeout:8000})};
  $('#img').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,800/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);draft.img=c.toDataURL('image/jpeg',.6);$('#prev').src=draft.img;$('#prev').classList.remove('hidden')};im.src=r.result};r.readAsDataURL(f)};
  $('#save').onclick=()=>{grab();
-  if(draft.refpick!==''&&draft.refpick!=null&&REF[+draft.refpick]&&draft.km!==''&&!isNaN(Number(draft.km))){REF[+draft.refpick].km=Number(draft.km);refSave()}if(draft.km===''||draft.km==null||isNaN(Number(draft.km)))return toast('اكتب الكيلومتر');
-  const cname=(draft.cross&&draft.cross!=='__other')?draft.cross:(draft.crosso||'');
-  const f={id:++S.seq,type:draft.type,sev:draft.sev,line:draft.line,dir:draft.dir,station:draft.station,track:draft.track,cross:cname,km:Number(draft.km),desc:draft.desc,t:Date.now(),status:'open',who:draft.who,img:draft.img||null,gps:draft.gps||null,synced:navigator.onLine};
-  S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();draft={type:draft.type,sev:'u'};toast(navigator.onLine?'تم حفظ العطل ✔':'تم الحفظ على الجهاز، هيتزامن لما الشبكة ترجع ✔');tab='list';render()};
+ if(draft.refpick!==''&&draft.refpick!=null&&REF[+draft.refpick]&&draft.km!==''&&!isNaN(Number(draft.km))){REF[+draft.refpick].km=Number(draft.km);refSave()}if(draft.km===''||draft.km==null||isNaN(Number(draft.km)))return toast('اكتب الكيلومتر');
+ const cname=(draft.cross&&draft.cross!=='__other')?draft.cross:(draft.crosso||'');
+ const f={id:++S.seq,type:draft.type,sev:draft.sev,line:draft.line,dir:draft.dir,station:draft.station,track:draft.track,cross:cname,km:Number(draft.km),desc:draft.desc,t:Date.now(),status:'open',who:draft.who,img:draft.img||null,gps:draft.gps||null,synced:navigator.onLine};
+ S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();draft={type:draft.type,sev:'u'};toast(navigator.onLine?'تم حفظ العطل ':'تم الحفظ على الجهاز، هيتزامن لما الشبكة ترجع ');tab='list';render()};
 }
 function grab(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};['line','dir','km','station','track','cross','crosso','desc','who','refpick'].forEach(k=>{const v=g(k);if(v!==undefined)draft[k]=v})}
 function inRange(f,r){const n=Date.now();return r==='day'?f.t>n-864e5:r==='month'?f.t>n-30*864e5:true}
@@ -156,28 +156,28 @@ function detail(id){
  const f=S.faults.find(x=>x.id===id);const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div><h3>${esc(TN[f.type])} <span class="badge b-${f.sev}">${SEV[f.sev]}</span></h3><div class="meta">${esc(f.line)} • كم ${ar(kmf(f.km))} • ${esc(f.dir)}<br>${esc(f.station)}${f.track?' • تراك '+esc(f.track):''}${f.cross?' • '+esc(f.cross):''}<br>${esc(f.desc)}<br>سُجل: ${ar(fd(f.t))} • المسؤول: ${esc(f.who)}<br>الحالة: ${ST[f.status]}${f.doneAt?'<br>أُغلق: '+ar(fd(f.doneAt))+' (زمن الإصلاح '+ar(Math.round((f.doneAt-f.t)/36e5*10)/10)+' ساعة)<br>السبب الجذري: '+esc(f.cause)+'<br>الإجراء: '+esc(f.fix):''}</div>${f.img?`<img src="${f.img}" style="max-width:100%;border-radius:10px;margin-top:8px">`:''}
  ${f.status==='open'?'<button class="btn s" id="go">▶ بدء المعالجة</button>':''}
- ${f.status!=='done'?`<div id="cl" class="hidden"><label>السبب الجذري</label><select id="cause">${opts(['فصل وصلة عازل','عازل متآكل','تلف كابل','مياه أمطار','إهمال صيانة','عطل تغذية','أخرى'])}</select><label>الإجراء المتخذ</label><input id="fix" value="تم الإصلاح وإعادة الاختبار"><label>مين عالجه</label><select id="cwho">${opts(WHO,f.who)}</select><button class="btn g" id="ok">تأكيد الإغلاق</button></div><button class="btn g" id="close">✔ قفل العطل</button>`:''}
- <button class="btn w" id="wa">تقرير واتساب لهذا العطل</button><button class="btn s" id="wad">📤 أرسل للمهندس</button><button class="btn s" id="x">إغلاق النافذة</button></div>`;
+ ${f.status!=='done'?`<div id="cl" class="hidden"><label>السبب الجذري</label><select id="cause">${opts(['فصل وصلة عازل','عازل متآكل','تلف كابل','مياه أمطار','إهمال صيانة','عطل تغذية','أخرى'])}</select><label>الإجراء المتخذ</label><input id="fix" value="تم الإصلاح وإعادة الاختبار"><label>مين عالجه</label><select id="cwho">${opts(WHO,f.who)}</select><button class="btn g" id="ok">تأكيد الإغلاق</button></div><button class="btn g" id="close"> قفل العطل</button>`:''}
+ <button class="btn w" id="wa">تقرير واتساب لهذا العطل</button><button class="btn s" id="wad"> أرسل للمهندس</button><button class="btn s" id="x">إغلاق النافذة</button></div>`;
  document.body.appendChild(m);
  const q=s=>m.querySelector(s);q('#x').onclick=()=>m.remove();
  if(q('#wad'))q('#wad').onclick=()=>sendAdmin(f);
  if(q('#go'))q('#go').onclick=()=>{f.status='prog';save();m.remove();toast('بدأت المعالجة');render()};
  if(q('#close'))q('#close').onclick=()=>{q('#cl').classList.remove('hidden');q('#close').classList.add('hidden')};
- if(q('#ok'))q('#ok').onclick=()=>{f.status='done';f.doneAt=Date.now();f.cause=q('#cause').value;f.fix=q('#fix').value;f.who=q('#cwho').value;save();m.remove();toast('تم قفل العطل ✔');render()};
+ if(q('#ok'))q('#ok').onclick=()=>{f.status='done';f.doneAt=Date.now();f.cause=q('#cause').value;f.fix=q('#fix').value;f.who=q('#cwho').value;save();m.remove();toast('تم قفل العطل ');render()};
  q('#wa').onclick=()=>waOpen(waText([f],'عطل'));
 }
 function waText(fs,title){
  const L=[`*تقرير ${title} - مهندس السكة*`,'التاريخ: '+ar(fday(Date.now())),'عدد الأعطال: '+ar(fs.length),''];
- fs.forEach((f,i)=>{L.push(`${ar(i+1)}) ${TN[f.type]||f.type} | كم ${ar(kmf(f.km))} | ${f.dir}${f.track?' | تراك '+f.track:''}${f.cross?' | '+f.cross:''} | ${f.station}`);L.push(`   الحالة: ${ST[f.status]} | الخطورة: ${SEV[f.sev]} | المسؤول/المعالج: ${f.who}`)});
+ fs.forEach((f,i)=>{L.push(`${ar(i+1)}) ${TN[f.type]||f.type} | كم ${ar(kmf(f.km))} | ${f.dir}${f.track?' | تراك '+f.track:''}${f.cross?' | '+f.cross:''} | ${f.station}`);L.push(`  الحالة: ${ST[f.status]} | الخطورة: ${SEV[f.sev]} | المسؤول/المعالج: ${f.who}`)});
  return L.join('\n');
 }
 function waOpen(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
 let MAP=null,AREA=JSON.parse(localStorage.getItem('sikkah.area')||'null'),mfil='all';
 function vMap(){
  $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mreg">${REGIONS.map(r=>`<option value="${r.id}"${r.id===REG().id?' selected':''}>${r.n}</option>`).join('')}</select><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
- <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
+ <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span> مقفول</span></div></div>
  <div id="map"></div>
- <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button><button class="btn s sm" id="popen">🚦 لوحة المسار</button><button class="btn s sm" id="m3d">🧊 3D</button></div>
+ <div class="row"><button class="btn s sm" id="asave"> حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen"> الخط المرجعي</button><button class="btn s sm" id="aopen"> أرقام الإدارة</button><button class="btn s sm" id="popen"> لوحة المسار</button><button class="btn s sm" id="m3d"> 3D</button></div>
  ${PICK?'<div class="card" style="background:#fff3cd">وضع تحديد النقطة: دوس على مكان العطل على الخريطة وهترجع لشاشة التسجيل ومعاك الإحداثيات. الاسم من القايمة والكيلومتر يدوي.</div>':''}
  <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
  if(MAP){MAP.remove();MAP=null}
@@ -189,12 +189,12 @@ function vMap(){
  const col={u:'#d32f2f',m:'#ef8f00',n:'#1565c0'};
  function draw(){grp.clearLayers();S.faults.filter(f=>mfil==='all'||(mfil==='open'&&f.status!=='done')||(mfil==='u'&&f.sev==='u')).forEach(f=>{const c=f.status==='done'?'#9aa5b1':col[f.sev];const m=L.circleMarker(ll(f),{radius:f.status==='done'?7:10,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}).addTo(grp);m.bindPopup(`<b>${esc(TN[f.type])}</b><br>كم ${ar(kmf(f.km))} • ${esc(f.station)}<br>${ST[f.status]} • ${SEV[f.sev]}<br><a href="#" data-d="${f.id}">تفاصيل</a>`)})}
  draw();
- MAP.on('click',e=>{if(!PICK)return;draft.gps=[e.latlng.lat,e.latlng.lng];draft.lat=e.latlng.lat;draft.lon=e.latlng.lng;PICK=0;tab='add';render();toast('تم تحديد النقطة على الخريطة ✔ الكيلومتر يتكتب يدوي')});
+ MAP.on('click',e=>{if(!PICK)return;draft.gps=[e.latlng.lat,e.latlng.lng];draft.lat=e.latlng.lat;draft.lon=e.latlng.lng;PICK=0;tab='add';render();toast('تم تحديد النقطة على الخريطة الكيلومتر يتكتب يدوي')});
  MAP.on('popupopen',e=>{const a=e.popup.getElement().querySelector('[data-d]');if(a)a.onclick=ev=>{ev.preventDefault();detail(+a.dataset.d)}});
  if(AREA)MAP.fitBounds(AREA);
  $('#mst').onchange=e=>{const c=SC[e.target.value];if(c)MAP.setView(c,12)};
  $('#mfl').onchange=e=>{mfil=e.target.value;draw()};
- $('#asave').onclick=()=>{const b=MAP.getBounds();AREA=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]];localStorage.setItem('sikkah.area',JSON.stringify(AREA));toast('تم حفظ المنطقة، هتفتح عليها كل مرة ✔')};
+ $('#asave').onclick=()=>{const b=MAP.getBounds();AREA=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]];localStorage.setItem('sikkah.area',JSON.stringify(AREA));toast('تم حفظ المنطقة، هتفتح عليها كل مرة ')};
  $('#aclr').onclick=()=>{AREA=null;localStorage.removeItem('sikkah.area');MAP.setView([29.5,31.0],6);toast('رجعت لكل مصر')};
  $('#ropen').onclick=()=>vRef();
  $('#aopen').onclick=()=>vAdm();
@@ -219,8 +219,8 @@ function repHtml(r){
  ${r==='month'?`<h3>أخطر ١٠ نقط (الأكثر تكرارًا)</h3><table><tr><th>التكرار</th><th>النوع</th><th>الخط</th><th>الكيلومتر</th><th>التراك</th></tr>${h.map(a=>`<tr><td>${ar(a[0]?a.length:0)}</td><td>${esc(TN[a[0].type])}</td><td>${esc(a[0].line)}</td><td>${ar(Math.floor(a[0].km))}</td><td>${esc(a[0].track||'')}</td></tr>`).join('')}</table>`:''}`;
 }
 function vRep(){
- $('#app').innerHTML=`<div class="card"><b>كشف اليوم</b><div class="meta">قائمة جاهزة للطبع بدل الكشف الورقي</div><button class="btn" data-p="day">🖨 طباعة / PDF — اليوم</button><button class="btn w" data-w="day">تقرير واتساب — اليوم</button></div>
- <div class="card"><b>التقرير الشهري</b><div class="meta">عدد الأعطال، متوسط زمن الإصلاح، أخطر ١٠ نقط</div><button class="btn" data-p="month">🖨 طباعة / PDF — الشهر</button><button class="btn w" data-w="month">تقرير واتساب — الشهر</button><button class="btn s" data-c="month">⬇ تصدير Excel (CSV)</button></div>
+ $('#app').innerHTML=`<div class="card"><b>كشف اليوم</b><div class="meta">قائمة جاهزة للطبع بدل الكشف الورقي</div><button class="btn" data-p="day"> طباعة / PDF — اليوم</button><button class="btn w" data-w="day">تقرير واتساب — اليوم</button></div>
+ <div class="card"><b>التقرير الشهري</b><div class="meta">عدد الأعطال، متوسط زمن الإصلاح، أخطر ١٠ نقط</div><button class="btn" data-p="month"> طباعة / PDF — الشهر</button><button class="btn w" data-w="month">تقرير واتساب — الشهر</button><button class="btn s" data-c="month"> تصدير Excel (CSV)</button></div>
  <div class="card"><b>وضع التجربة</b><div class="meta">بيانات تجريبية للعرض (طنطا وباقي الخطوط) — مش بيانات حقيقية</div><button class="btn s" id="demo">تشغيل وضع التجربة</button></div>
  <div class="card"><button class="btn s" id="reset">إعادة البيانات التجريبية</button><div class="meta" style="margin-top:6px">البيانات محفوظة على جهازك فقط.</div></div>`;
  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#pr').innerHTML=repHtml(b.dataset.p);setTimeout(()=>window.print(),100)});
@@ -230,7 +230,7 @@ function vRep(){
  if($('#demo'))$('#demo').onclick=()=>{if(confirm('تشغيل وضع التجربة بالبيانات التجريبية؟')){localStorage.setItem('sikkah.demo','1');seed();toast('وضع التجربة شغال');render()}};
 }
 function net(){const o=navigator.onLine;$('#net').textContent=o?'متصل':'أوفلاين';$('#net').className=o?'':'off';
- if(o&&S.pending.length){const n=S.pending.length;S.faults.forEach(f=>{if(S.pending.includes(f.id))f.synced=true});S.pending=[];save();toast('تمت مزامنة '+ar(n)+' عطل ✔');if(tab==='list')vList()}}
+ if(o&&S.pending.length){const n=S.pending.length;S.faults.forEach(f=>{if(S.pending.includes(f.id))f.synced=true});S.pending=[];save();toast('تمت مزامنة '+ar(n)+' عطل ');if(tab==='list')vList()}}
 addEventListener('online',net);addEventListener('offline',net);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== طبقات السكة الحقيقية (OSM) + الخط المرجعي ===== */
@@ -273,7 +273,7 @@ function refSave(){localStorage.setItem(REFKEY,JSON.stringify(REF))}
 function drawRef(m){const g=L.layerGroup().addTo(m);REF.forEach(r=>{if(r.lat&&r.lon)L.circleMarker([r.lat,r.lon],{radius:5,color:'#111',weight:1,fillColor:'#f5b301',fillOpacity:1}).bindTooltip(r.type+' '+(r.name||'')+' • كم '+r.km).addTo(g)})}
 function refPick(i){if(i==='')return;const r=REF[+i];if(!r)return;
  const setSel=(id,v)=>{const e=$('#'+id);if(!e||!v)return;if(e.tagName==='SELECT'){if(![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;e.appendChild(o)}e.value=v}else{e.value=v}};
- setSel('km',r.km);setSel('line',r.line);setSel('dir',r.dir);if(String(r.type).indexOf('محطة')>-1)setSel('station',r.name);if(String(r.type).indexOf('مزلقان')>-1)setSel('cross',r.name);grab();toast('اتملأ من الخط المرجعي ✔')}
+ setSel('km',r.km);setSel('line',r.line);setSel('dir',r.dir);if(String(r.type).indexOf('محطة')>-1)setSel('station',r.name);if(String(r.type).indexOf('مزلقان')>-1)setSel('cross',r.name);grab();toast('اتملأ من الخط المرجعي ')}
 function refCSV(txt){const out=[];const rows=txt.replace(/\r/g,'').split('\n').filter(x=>x.trim());
  rows.slice(1).forEach(l=>{const c=l.split(',');if(c.length<3)return;const o={line:(c[0]||'').trim(),km:parseFloat((c[1]||'').trim())||0,type:(c[2]||'').trim(),name:(c[3]||'').trim(),dir:(c[4]||'').trim(),lat:parseFloat((c[5]||'').trim())||0,lon:parseFloat((c[6]||'').trim())||0};if(o.line||o.name)out.push(o)});return out}
 function vRef(){
@@ -284,14 +284,14 @@ function vRef(){
  <div class="row"><div><label>الخط</label><input id="rline" placeholder="القاهرة – الإسكندرية"></div><div><label>الكيلومتر</label><input id="rkm" type="number" step="0.001" inputmode="decimal"></div></div>
  <div class="row"><div><label>النوع</label><select id="rtype"><option>سيمافور</option><option>مزلقان</option><option>تحويلة</option><option>محطة</option><option>تراك</option><option>عازل</option></select></div><div><label>الاتجاه</label><select id="rdir"><option>الاتجاهين</option><option>نازل</option><option>طالع</option></select></div></div>
  <label>الرقم أو الاسم</label><input id="rname" placeholder="S-12 / مزلقان بنها">
- <button class="btn s" id="radd">➕ إضافة</button></div>
+ <button class="btn s" id="radd"> إضافة</button></div>
  <div class="card"><b>العناصر (${ar(REF.length)})</b><div id="rlist"></div><button class="btn w sm" id="rclr">مسح الكل</button></div>`;
  const list=()=>{$('#rlist').innerHTML=REF.length?REF.map((r,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:6px 0">${esc(r.type)} <b>${esc(r.name||'-')}</b> • كم ${ar(r.km)} • ${esc(r.line)} • ${esc(r.dir||'')} <button class="btn sm" data-del="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه فاضي</div>';
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{REF.splice(+b.dataset.del,1);refSave();vRef()})};
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{REF.splice(+b.dataset.del,1);refSave();vRef()})};
  list();
- const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const items=refCSV(r.result);if(!items.length)return toast('الملف مفيهوش صفوف مفهومة');REF=REF.concat(items);refSave();toast('تم استيراد '+ar(items.length)+' عنصر ✔');vRef()};r.readAsText(f,'utf-8')};
+ const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const items=refCSV(r.result);if(!items.length)return toast('الملف مفيهوش صفوف مفهومة');REF=REF.concat(items);refSave();toast('تم استيراد '+ar(items.length)+' عنصر ');vRef()};r.readAsText(f,'utf-8')};
  $('#csvf').onchange=imp;$('#csvf').oninput=imp;
- $('#radd').onclick=()=>{const g=id=>($('#'+id)||{}).value||'';const o={line:g('rline').trim(),km:parseFloat(g('rkm'))||0,type:g('rtype'),name:g('rname').trim(),dir:g('rdir'),lat:0,lon:0};if(!o.line||!o.name)return toast('اكتب الخط والاسم');REF.push(o);refSave();vRef();toast('تمت الإضافة ✔')};
+ $('#radd').onclick=()=>{const g=id=>($('#'+id)||{}).value||'';const o={line:g('rline').trim(),km:parseFloat(g('rkm'))||0,type:g('rtype'),name:g('rname').trim(),dir:g('rdir'),lat:0,lon:0};if(!o.line||!o.name)return toast('اكتب الخط والاسم');REF.push(o);refSave();vRef();toast('تمت الإضافة ')};
  $('#rclr').onclick=()=>{if(confirm('مسح كل عناصر الخط المرجعي من الجهاز؟')){REF=[];refSave();vRef()}};
 }
 window.vRef=vRef;
@@ -307,9 +307,9 @@ function waOpen2(phone,txt){const p=String(phone).replace(/[^0-9]/g,'');if(!p)re
 function sendAdmin(f){if(!ADM.length){toast('ضيف أرقام الإدارة الأول');return vAdm()}
  const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div><h3>أرسل العطل لـ</h3><div class="meta">واتساب هيفتح بالنص جاهز، والعامل يدوس «إرسال» جوه واتساب نفسه.</div>
- ${ADM.map((a,i)=>`<button class="btn s" data-a="${i}" style="margin-top:8px">📤 ${esc(a.name)} • ${esc(a.role||'')}</button>`).join('')}
+ ${ADM.map((a,i)=>`<button class="btn s" data-a="${i}" style="margin-top:8px"> ${esc(a.name)} • ${esc(a.role||'')}</button>`).join('')}
  <button class="btn g" id="all" style="margin-top:8px">إرسال للكل ورا بعض</button>
- <button class="btn sm" id="mgr">⚙ إدارة الأرقام</button><button class="btn sm" id="x2">إغلاق</button></div>`;
+ <button class="btn sm" id="mgr"> إدارة الأرقام</button><button class="btn sm" id="x2">إغلاق</button></div>`;
  document.body.appendChild(m);const q=s=>m.querySelector(s);
  const txt=admText(f);
  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{waOpen2(ADM[+b.dataset.a].phone,txt);toast('فتح واتساب، دوس إرسال')});
@@ -324,11 +324,11 @@ function vAdm(){
  <label>الاسم</label><input id="an" placeholder="م. أحمد سعيد">
  <label>الرقم (بكود الدولة)</label><input id="ap" type="tel" inputmode="tel" placeholder="2010xxxxxxx">
  <label>الدور</label><select id="ar"><option>مهندس الصيانة</option><option>رئيس القسم</option><option>غرفة التحكم</option><option>مدير المنطقة</option><option>أخرى</option></select>
- <button class="btn s" id="aadd">➕ إضافة</button></div>`;
+ <button class="btn s" id="aadd"> إضافة</button></div>`;
  const list=()=>{$('#alist').innerHTML=ADM.length?ADM.map((a,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:8px 0"><b>${esc(a.name)}</b> • ${esc(a.phone)} • ${esc(a.role||'')} <button class="btn sm" data-d="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه مفيش أرقام</div>';
-  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ADM.splice(+b.dataset.d,1);admSave();vAdm()})};
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ADM.splice(+b.dataset.d,1);admSave();vAdm()})};
  list();
- $('#aadd').onclick=()=>{const n=($('#an').value||'').trim(),p=($('#ap').value||'').trim(),r=$('#ar').value;if(!n||!p.replace(/[^0-9]/g,''))return toast('اكتب الاسم والرقم');ADM.push({name:n,phone:p,role:r});admSave();vAdm();toast('تمت الإضافة ✔')};
+ $('#aadd').onclick=()=>{const n=($('#an').value||'').trim(),p=($('#ap').value||'').trim(),r=$('#ar').value;if(!n||!p.replace(/[^0-9]/g,''))return toast('اكتب الاسم والرقم');ADM.push({name:n,phone:p,role:r});admSave();vAdm();toast('تمت الإضافة ')};
 }
 window.vAdm=vAdm;
 /* ===== لوحة المسار ===== */
@@ -346,36 +346,36 @@ function vPanel(){
  const byLine={};all.forEach(r=>{(byLine[r.line]=byLine[r.line]||[]).push(r)});
  let body='';
  if(!all.length){
-  body=`<div class="card"><b>محتاج بيانات</b><div class="meta">مفيش عناصر في الخط المرجعي للمنطقة دي. استورد ملف CSV أو ضيف عنصر يدويًا، وهتظهر هنا بترتيب الكيلومتر.</div>
-  <div class="meta" style="margin-top:8px">المحطات: محتاج بيانات • المزلقانات: محتاج بيانات • التحويلات: محتاج بيانات • السيمافورات: محتاج بيانات • الأتراك: محتاج بيانات</div>
-  <button class="btn s" id="pimp">📋 افتح الخط المرجعي</button></div>`;
+ body=`<div class="card"><b>محتاج بيانات</b><div class="meta">مفيش عناصر في الخط المرجعي للمنطقة دي. استورد ملف CSV أو ضيف عنصر يدويًا، وهتظهر هنا بترتيب الكيلومتر.</div>
+ <div class="meta" style="margin-top:8px">المحطات: محتاج بيانات • المزلقانات: محتاج بيانات • التحويلات: محتاج بيانات • السيمافورات: محتاج بيانات • الأتراك: محتاج بيانات</div>
+ <button class="btn s" id="pimp"> افتح الخط المرجعي</button></div>`;
  } else {
-  Object.keys(byLine).forEach(line=>{
-   body+=`<div class="card"><b>${esc(line)}</b><div class="meta">${ar(byLine[line].length)} عنصر</div><div style="margin-top:10px;border-inline-start:4px solid #0f2a43;padding-inline-start:10px">`;
-   byLine[line].forEach(r=>{const st=pStatus(r);
-    body+=`<div class="prow" data-i="${REF.indexOf(r)}" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #dde4ea">
-      <span style="width:10px;height:10px;border-radius:50%;background:${st.c};flex:none"></span>
-      <span style="min-width:58px;font-weight:700">كم ${ar(r.km)}</span>
-      <span style="flex:1">${esc(r.type)} ${esc(r.name||'')}</span>
-      <span class="meta" style="color:${st.c};font-weight:700">${st.t}</span></div>`});
-   body+='</div></div>';
-  });
-  body+=`<div class="card"><b>دليل المسارات — المقاطع بين المحطات</b>`;
-  let secs=0;
-  Object.keys(byLine).forEach(line=>{
-   const arr=byLine[line].filter(r=>String(r.type).indexOf('محطة')>-1);
-   if(arr.length<2)return;
-   for(let i=0;i<arr.length-1;i++){secs++;body+=`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(arr[i].name||'محطة')} (كم ${ar(arr[i].km)}) ← ${esc(arr[i+1].name||'محطة')} (كم ${ar(arr[i+1].km)}) • طول المقطع ${ar(Math.round((arr[i+1].km-arr[i].km)*10)/10)} كم</div>`}
-  });
-  if(!secs)body+='<div class="meta">محتاج بيانات — لازم محطتين على الأقل في نفس الخط بالكيلومترات.</div>';
-  body+='</div>';
-  const tr=all.filter(r=>String(r.type).indexOf('تراك')>-1);
-  body+=`<div class="card"><b>الأتراك (${ar(tr.length)})</b>`;
-  body+=tr.length?tr.map(r=>`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(r.name||'-')} • ${esc(r.line)} • كم ${ar(r.km)} • ${esc(r.dir||'')}</div>`).join(''):'<div class="meta">محتاج بيانات — ضيف الأتراك في الخط المرجعي بنوع «تراك».</div>';
-  body+='</div>';
+ Object.keys(byLine).forEach(line=>{
+  body+=`<div class="card"><b>${esc(line)}</b><div class="meta">${ar(byLine[line].length)} عنصر</div><div style="margin-top:10px;border-inline-start:4px solid #0f2a43;padding-inline-start:10px">`;
+  byLine[line].forEach(r=>{const st=pStatus(r);
+  body+=`<div class="prow" data-i="${REF.indexOf(r)}" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #dde4ea">
+   <span style="width:10px;height:10px;border-radius:50%;background:${st.c};flex:none"></span>
+   <span style="min-width:58px;font-weight:700">كم ${ar(r.km)}</span>
+   <span style="flex:1">${esc(r.type)} ${esc(r.name||'')}</span>
+   <span class="meta" style="color:${st.c};font-weight:700">${st.t}</span></div>`});
+  body+='</div></div>';
+ });
+ body+=`<div class="card"><b>دليل المسارات — المقاطع بين المحطات</b>`;
+ let secs=0;
+ Object.keys(byLine).forEach(line=>{
+  const arr=byLine[line].filter(r=>String(r.type).indexOf('محطة')>-1);
+  if(arr.length<2)return;
+  for(let i=0;i<arr.length-1;i++){secs++;body+=`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(arr[i].name||'محطة')} (كم ${ar(arr[i].km)}) ${esc(arr[i+1].name||'محطة')} (كم ${ar(arr[i+1].km)}) • طول المقطع ${ar(Math.round((arr[i+1].km-arr[i].km)*10)/10)} كم</div>`}
+ });
+ if(!secs)body+='<div class="meta">محتاج بيانات — لازم محطتين على الأقل في نفس الخط بالكيلومترات.</div>';
+ body+='</div>';
+ const tr=all.filter(r=>String(r.type).indexOf('تراك')>-1);
+ body+=`<div class="card"><b>الأتراك (${ar(tr.length)})</b>`;
+ body+=tr.length?tr.map(r=>`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(r.name||'-')} • ${esc(r.line)} • كم ${ar(r.km)} • ${esc(r.dir||'')}</div>`).join(''):'<div class="meta">محتاج بيانات — ضيف الأتراك في الخط المرجعي بنوع «تراك».</div>';
+ body+='</div>';
  }
  $('#app').innerHTML=`<div class="card"><b>لوحة المسار — ${esc(reg.n)}</b>
-  <div class="meta" style="margin-top:6px;background:#fff3cd;border-radius:8px;padding:8px">⚠️ لوحة عرض وتسجيل فقط — مش تحكم فعلي في إشارات أو قطارات.<br>المزلقانات وإحداثياتها من بيانات OpenStreetMap المفتوحة، والأرقام والكيلومترات محتاجة تأكيد من عمر.</div></div>${body}`;
+ <div class="meta" style="margin-top:6px;background:#fff3cd;border-radius:8px;padding:8px"> لوحة عرض وتسجيل فقط — مش تحكم فعلي في إشارات أو قطارات.<br>المزلقانات وإحداثياتها من بيانات OpenStreetMap المفتوحة، والأرقام والكيلومترات محتاجة تأكيد من عمر.</div></div>${body}`;
  if($('#pimp'))$('#pimp').onclick=()=>vRef();
  document.querySelectorAll('.prow').forEach(el=>el.onclick=()=>{const it=REF[+el.dataset.i];const st=pStatus(it);if(st.f)detail(st.f.id);else toast('مفيش عطل مسجل على العنصر ده')});
 }
@@ -395,21 +395,21 @@ function vMap3D(){
  $('#b3d').onclick=()=>{if(M3){M3.easeTo({pitch:M3.getPitch()>20?0:60,bearing:M3.getBearing()>0?0:-25,duration:600})}};
  if(typeof maplibregl==='undefined'){$('#map3d').innerHTML='<div class="card">بجمل المكتبة…</div>';loadM3().then(()=>vMap3D());return}
  railLoad().then(d=>{
-  const lines=d?d.lines.filter(l=>l[0]==='rail'&&l[4].some(p=>inBox(p,box))):[];
-  const lcs=d?d.lc.filter(p=>inBox(p,box)):[];
-  const feats=lines.map(l=>({type:'Feature',properties:{n:l[3]||''},geometry:{type:'LineString',coordinates:l[4].map(p=>[p[1],p[0]])}}));
-  M3=new maplibregl.Map({container:'map3d',style:'https://tiles.openfreemap.org/styles/liberty',center:[r.c[1],r.c[0]],zoom:r.z-1,pitch:0,bearing:0,attributionControl:true});
-  M3.on('load',()=>{
-   try{M3.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});M3.setTerrain({source:'dem',exaggeration:1.4})}catch(e){}
-   let bsrc=null;
-   try{(M3.getStyle().layers||[]).forEach(l=>{if(l['source-layer']==='building'&&!bsrc)bsrc=l.source})}catch(e){}
-   if(bsrc){try{M3.addLayer({id:'b3d',type:'fill-extrusion',source:bsrc,'source-layer':'building',paint:{'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-color':'#d7cfc3','fill-extrusion-opacity':0.9}})}catch(e){}}
-   M3.addSource('rail',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
-   M3.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#e65100','line-width':3,'line-opacity':0.95}});
-   M3.addSource('lc',{type:'geojson',data:{type:'FeatureCollection',features:lcs.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[1],p[0]]}}))}});
-   M3.addLayer({id:'lc',type:'circle',source:'lc',paint:{'circle-radius':5,'circle-color':'#6a1b9a','circle-stroke-color':'#fff','circle-stroke-width':2}});
-   setTimeout(()=>{try{M3.easeTo({pitch:55,bearing:-25,duration:1200})}catch(e){}},700);
-  });
+ const lines=d?d.lines.filter(l=>l[0]==='rail'&&l[4].some(p=>inBox(p,box))):[];
+ const lcs=d?d.lc.filter(p=>inBox(p,box)):[];
+ const feats=lines.map(l=>({type:'Feature',properties:{n:l[3]||''},geometry:{type:'LineString',coordinates:l[4].map(p=>[p[1],p[0]])}}));
+ M3=new maplibregl.Map({container:'map3d',style:'https://tiles.openfreemap.org/styles/liberty',center:[r.c[1],r.c[0]],zoom:r.z-1,pitch:0,bearing:0,attributionControl:true});
+ M3.on('load',()=>{
+  try{M3.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});M3.setTerrain({source:'dem',exaggeration:1.4})}catch(e){}
+  let bsrc=null;
+  try{(M3.getStyle().layers||[]).forEach(l=>{if(l['source-layer']==='building'&&!bsrc)bsrc=l.source})}catch(e){}
+  if(bsrc){try{M3.addLayer({id:'b3d',type:'fill-extrusion',source:bsrc,'source-layer':'building',paint:{'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-color':'#d7cfc3','fill-extrusion-opacity':0.9}})}catch(e){}}
+  M3.addSource('rail',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  M3.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#e65100','line-width':3,'line-opacity':0.95}});
+  M3.addSource('lc',{type:'geojson',data:{type:'FeatureCollection',features:lcs.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[1],p[0]]}}))}});
+  M3.addLayer({id:'lc',type:'circle',source:'lc',paint:{'circle-radius':5,'circle-color':'#6a1b9a','circle-stroke-color':'#fff','circle-stroke-width':2}});
+  setTimeout(()=>{try{M3.easeTo({pitch:55,bearing:-25,duration:1200})}catch(e){}},700);
+ });
  });
 }
 
