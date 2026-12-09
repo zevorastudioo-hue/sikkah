@@ -13,8 +13,8 @@ header h1{font-size:20px;margin:0;flex:1}
 #net.off{background:#c62828}
 main{padding:12px}
 nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--ln);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:10px 2px 8px;font:inherit;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px}
-nav button b{font-size:22px;font-weight:400}
+nav button{flex:1;min-width:0;border:0;background:none;padding:8px 1px 6px;font:inherit;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;white-space:nowrap;overflow:hidden}
+nav button b{font-size:18px;font-weight:400;line-height:1;height:18px;display:block}
 nav button.on{color:var(--bg);font-weight:700;border-top:3px solid var(--ac)}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
 label{display:block;font-weight:700;margin:12px 0 5px;font-size:15px}
@@ -394,12 +394,14 @@ function vMap3D(){
  $('#b2d').onclick=()=>{if(M3){M3.remove();M3=null}render()};
  $('#b3d').onclick=()=>{if(M3){M3.easeTo({pitch:M3.getPitch()>20?0:60,bearing:M3.getBearing()>0?0:-25,duration:600})}};
  if(typeof maplibregl==='undefined'){$('#map3d').innerHTML='<div class="card">بجمل المكتبة…</div>';loadM3().then(()=>vMap3D());return}
+ try{maplibregl.setRTLTextPlugin('rtl.js',true)}catch(e){}
  railLoad().then(d=>{
  const lines=d?d.lines.filter(l=>l[0]==='rail'&&l[4].some(p=>inBox(p,box))):[];
  const lcs=d?d.lc.filter(p=>inBox(p,box)):[];
  const feats=lines.map(l=>({type:'Feature',properties:{n:l[3]||''},geometry:{type:'LineString',coordinates:l[4].map(p=>[p[1],p[0]])}}));
  M3=new maplibregl.Map({container:'map3d',style:'https://tiles.openfreemap.org/styles/liberty',center:[r.c[1],r.c[0]],zoom:r.z-1,pitch:0,bearing:0,attributionControl:true});
  M3.on('load',()=>{
+   try{(M3.getStyle().layers||[]).forEach(l=>{try{const tf=l.layout&&l.layout['text-field'];if(!tf)return;if(JSON.stringify(tf).indexOf('name')<0)return;M3.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ar'],['get','name']])}catch(e){}})}catch(e){}
   try{M3.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});M3.setTerrain({source:'dem',exaggeration:1.4})}catch(e){}
   let bsrc=null;
   try{(M3.getStyle().layers||[]).forEach(l=>{if(l['source-layer']==='building'&&!bsrc)bsrc=l.source})}catch(e){}
