@@ -60,11 +60,15 @@ const LINES=['القاهرة – الإسكندرية','القاهرة – أس�
 const STN=['القاهرة','بنها','طوخ','قليوب','بنها الجديدة','طنطا','دمنهور','كفر الزيات','الإسكندرية','المنصورة','الزقازيق','بلبيس','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','الجيزة','الفيوم','شبرا'];
 const WHO=['م. أحمد سعيد','م. محمود علي','ف. حسن إبراهيم','ف. خالد منصور','م. إسلام فتحي'];
 const SC={'القاهرة':[30.0626,31.2467],'بنها':[30.4660,31.1848],'طوخ':[30.3521,31.2000],'قليوب':[30.1790,31.2060],'بنها الجديدة':[30.4300,31.1900],'طنطا':[30.7865,31.0004],'دمنهور':[31.0409,30.4700],'كفر الزيات':[30.8210,30.8070],'الإسكندرية':[31.1930,29.9020],'المنصورة':[31.0409,31.3785],'الزقازيق':[30.5877,31.5020],'بلبيس':[30.4200,31.5630],'بني سويف':[29.0661,31.0994],'المنيا':[28.1099,30.7503],'أسيوط':[27.1809,31.1837],'سوهاج':[26.5591,31.6948],'قنا':[26.1551,32.7160],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998],'الجيزة':[30.0131,31.2089],'الفيوم':[29.3084,30.8428],'شبرا':[30.0950,31.2450]};
+const REGIONS=[{id:'minya',n:'أبو قرقاص – المنيا',c:[28.10,30.79],z:12},{id:'tanta',n:'طنطا – بنها',c:[30.60,31.05],z:10},{id:'cairo',n:'القاهرة الكبرى',c:[30.06,31.25],z:11},{id:'all',n:'كل مصر',c:[29.5,31.0],z:6}];
+function REG(){return REGIONS.find(r=>r.id===(localStorage.getItem('sikkah.region')||'minya'))||REGIONS[0]}
 function ll(f){if(f.gps)return f.gps;const b=SC[f.station]||[30.5,31.2];return[b[0]+(((f.km*7)%1)-.5)*.04,b[1]+(((f.km*13)%1)-.5)*.04]}
 const KEY='sikkah.v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null');
+const DEMO=localStorage.getItem('sikkah.demo')==='1';
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 function seed(){
+ if(!DEMO){S={seq:0,faults:[],pending:[]};save();return}
  const now=Date.now(),H=36e5,D=24*H;
  const d=[
  ['دائم','u','القاهرة – الإسكندرية','نازل','طنطا','TR-112','مزلقان طنطا – شارع الجيش',87.4,'تراك مشغول بدون قطار وأثّر على سيمافور المزلقان، والمزلقان فضل مقفول',2*H,'prog'],
@@ -133,6 +137,7 @@ function vList(){
  $('#app').innerHTML=`<div class="kpi"><div><b>${ar(c('open'))}</b><span>مفتوح</span></div><div><b>${ar(c('prog'))}</b><span>جاري</span></div><div><b>${ar(c('done'))}</b><span>مقفول</span></div></div>
  <div class="filters">${[['all','الكل'],['open','مفتوح'],['prog','جاري'],['done','مقفول']].map(x=>`<button class="chip ${filter===x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div>
  ${S.pending.length?`<div class="card meta">⏳ ${ar(S.pending.length)} عطل في انتظار المزامنة</div>`:''}
+ ${fs.length?'':'<div class="card meta">مفيش أعطال مسجلة. اضغط «تسجيل عطل» تحت.</div>'}
  ${fs.map(f=>`<div class="card f ${f.sev}" data-id="${f.id}"><h3>${esc(TN[f.type]||f.type)} <span class="badge b-${f.sev}">${SEV[f.sev]}</span> <span class="badge s-${f.status}">${ST[f.status]}</span></h3>
  <div class="meta">كم ${ar(kmf(f.km))} • ${esc(f.dir)} • ${esc(f.station)}${f.track?' • '+esc(f.track):''}${f.cross?'<br>'+esc(f.cross):''}<br>${esc(f.desc)}<br>${ar(fd(f.t))} • ${esc(f.who)}${f.pend||S.pending.includes(f.id)?' • ⏳':''}</div></div>`).join('')||'<div class="card">لا توجد أعطال</div>'}`;
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;vList()});
@@ -160,14 +165,14 @@ function waText(fs,title){
 function waOpen(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
 let MAP=null,AREA=JSON.parse(localStorage.getItem('sikkah.area')||'null'),mfil='all';
 function vMap(){
- $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
+ $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mreg">${REGIONS.map(r=>`<option value="${r.id}"${r.id===REG().id?' selected':''}>${r.n}</option>`).join('')}</select><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
  <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
  <div id="map"></div>
  <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button></div>
  <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
  if(MAP){MAP.remove();MAP=null}
  if(typeof L==='undefined'){$('#map').innerHTML='<div class="card">الخريطة محتاجة نت أول مرة</div>';return}
- MAP=L.map('map',{zoomControl:true}).setView([29.5,31.0],6);
+ MAP=L.map('map',{zoomControl:true}).setView(REG().c,REG().z);
  const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(MAP);
  L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenRailwayMap'}).addTo(MAP);
  const grp=L.layerGroup().addTo(MAP);
@@ -182,6 +187,7 @@ function vMap(){
  $('#aclr').onclick=()=>{AREA=null;localStorage.removeItem('sikkah.area');MAP.setView([29.5,31.0],6);toast('رجعت لكل مصر')};
  $('#ropen').onclick=()=>vRef();
  $('#aopen').onclick=()=>vAdm();
+ $('#mreg').onchange=e=>{localStorage.setItem('sikkah.region',e.target.value);AREA=null;localStorage.removeItem('sikkah.area');render()};
  setTimeout(()=>railDraw(),300);
  window.__map=MAP;
 }
@@ -202,11 +208,13 @@ function repHtml(r){
 function vRep(){
  $('#app').innerHTML=`<div class="card"><b>كشف اليوم</b><div class="meta">قائمة جاهزة للطبع بدل الكشف الورقي</div><button class="btn" data-p="day">🖨 طباعة / PDF — اليوم</button><button class="btn w" data-w="day">تقرير واتساب — اليوم</button></div>
  <div class="card"><b>التقرير الشهري</b><div class="meta">عدد الأعطال، متوسط زمن الإصلاح، أخطر ١٠ نقط</div><button class="btn" data-p="month">🖨 طباعة / PDF — الشهر</button><button class="btn w" data-w="month">تقرير واتساب — الشهر</button><button class="btn s" data-c="month">⬇ تصدير Excel (CSV)</button></div>
+ <div class="card"><b>وضع التجربة</b><div class="meta">بيانات تجريبية للعرض (طنطا وباقي الخطوط) — مش بيانات حقيقية</div><button class="btn s" id="demo">تشغيل وضع التجربة</button></div>
  <div class="card"><button class="btn s" id="reset">إعادة البيانات التجريبية</button><div class="meta" style="margin-top:6px">البيانات محفوظة على جهازك فقط.</div></div>`;
  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#pr').innerHTML=repHtml(b.dataset.p);setTimeout(()=>window.print(),100)});
  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const fs=S.faults.filter(f=>inRange(f,b.dataset.w));const s=stats(fs);waOpen(waText(fs,b.dataset.w==='day'?'أعطال اليوم':'أعطال الشهر')+`\n\nمتوسط زمن الإصلاح: ${ar(s.avg)} ساعة`)});
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const fs=S.faults.filter(f=>inRange(f,'month'));const rows=[['التاريخ','النوع','الخط','الكيلومتر','الاتجاه','التراك','المزلقان','المحطة','الخطورة','الحالة','المسؤول','السبب']].concat(fs.map(f=>[fd(f.t),TN[f.type],f.line,f.km,f.dir,f.track||'',f.cross||'',f.station,SEV[f.sev],ST[f.status],f.who,f.cause||'']));const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='sikkah-report.csv';a.click()});
- $('#reset').onclick=()=>{if(confirm('مسح كل الأعطال وإعادة البيانات التجريبية؟')){seed();toast('تمت الإعادة');render()}};
+ $('#reset').onclick=()=>{if(confirm('مسح كل الأعطال وإعادة البيانات التجريبية؟')){localStorage.setItem('sikkah.demo','1');seed();toast('تمت الإعادة');render()}};
+ if($('#demo'))$('#demo').onclick=()=>{if(confirm('تشغيل وضع التجربة بالبيانات التجريبية؟')){localStorage.setItem('sikkah.demo','1');seed();toast('وضع التجربة شغال');render()}};
 }
 function net(){const o=navigator.onLine;$('#net').textContent=o?'متصل':'أوفلاين';$('#net').className=o?'':'off';
  if(o&&S.pending.length){const n=S.pending.length;S.faults.forEach(f=>{if(S.pending.includes(f.id))f.synced=true});S.pending=[];save();toast('تمت مزامنة '+ar(n)+' عطل ✔');if(tab==='list')vList()}}
