@@ -80,6 +80,21 @@ body.wmode #app{flex:1;min-height:0}
 .wsend:disabled{background:#c3ccd6;color:#f2f4f7}
 .wfoot{position:sticky;bottom:0;background:#eef2f6;padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:auto}
 .wrap{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+@media (max-height:740px){
+ .wpick{font-size:17px;margin:0 0 6px}
+ .wcard{padding:4px 12px;margin-bottom:6px}
+ .wrow{padding:3px 0;font-size:15px}
+ .wrow input{padding:6px;font-size:16px}
+ .wlab{font-size:13px;margin:0 0 4px}
+ .wdir{margin-bottom:6px}
+ .wdir button{padding:10px 4px;font-size:16px}
+ .wsev{margin-bottom:6px}
+ .wsev button{padding:9px 3px;font-size:14px}
+ .wnote{padding:9px;font-size:15px;margin-bottom:6px}
+ .wcam{padding:14px;font-size:20px;border-width:2px}
+ .wsend{padding:16px;font-size:22px}
+ .wfoot{padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+}
 </style></head><body>
 <header><h1> مهندس السكة</h1><span id="net">متصل</span></header>
 <main id="app"></main>
