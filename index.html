@@ -367,7 +367,7 @@ function vAdd(){
  ${draft.gps?`<div class="meta">إحداثيات محفوظة: ${draft.gps[0].toFixed(5)} , ${draft.gps[1].toFixed(5)}</div>`:''}
  <label>المحطة الأقرب</label><select id="station">${opts(stnList(d.line),d.station)}</select>
  <div class="meta" id="stinfo" style="background:#eef4fb;border-radius:8px;padding:6px;margin-top:4px">${esc(stInfoHtml(d.station))}</div>
- <label>من الخط المرجعي (اختياري)</label><select id="refpick" onchange="refPick(this.value)"><option value="">— اختياري —</option>${REF.map((r,i)=>`<option value="${i}">${esc(r.type)} ${esc(r.name)} • كم ${ar(r.km)} • ${esc(r.line)}</option>`).join('')}</select>
+ <label>من الخط المرجعي (اختياري)</label><select id="refpick" onchange="refPick(this.value)"><option value="">— اختياري —</option>${REF.map((r,i)=>`<option value="${i}">${esc(r.type)} ${esc(r.name)} • ${kmLab(r.km)} • ${esc(r.line)}</option>`).join('')}</select>
  <div class="row"><div><label>رقم التراك</label><input id="track" placeholder="TR-112" value="${esc(d.track||'')}"></div><div><label>اسم المزلقان</label><select id="cross"><option value="">— اختر من القايمة —</option><optgroup label="داخل نطاق أبو قرقاص (٦)">${LC_SCOPE.map(x=>`<option ${d.cross===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup><optgroup label="قائمة محافظة المنيا ٢٠١٤ (٢٤ اسم — المحافظة كلها)">${LC_GOV.map(x=>`<option ${d.cross===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup><option value="__other" ${d.cross&&LC_SCOPE.concat(LC_GOV).indexOf(d.cross)<0?'selected':''}>مش في القايمة (اكتب تحت)</option></select>
  <input id="crosso" placeholder="اسم تاني (لو مش في القايمة)" value="${esc(LC_SCOPE.concat(LC_GOV).indexOf(d.cross)>-1?'':(d.cross||''))}" style="margin-top:6px"></div></div></div>
  <div class="card"><label>وصف قصير</label><textarea id="desc" placeholder="اكتب العطل في سطر">${esc(d.desc||'')}</textarea>
@@ -496,7 +496,9 @@ async function railDraw(){if(!window.__map||typeof L==='undefined')return;const 
  drawRef(m);
 }
 const REFKEY='sikkah.ref.v1';
-const DEFAULT_REF=[[28.3124,30.73713],[28.14652,30.73621],[28.12818,30.84889],[28.12594,30.84169],[28.11597,30.85369],[28.09753,30.75074],[28.08766,30.75579],[28.0853,30.74913],[28.08505,30.74941],[28.07041,30.83271],[28.06643,30.84243]].map((c,i)=>({line:'أبو قرقاص – المنيا',km:'',type:'مزلقان',name:'مزلقان (OSM) '+ar(i+1),dir:'',lat:c[0],lon:c[1],src:'OSM'}));
+const OSM_LC=[[28.3124,30.73713],[28.14652,30.73621],[28.12818,30.84889],[28.12594,30.84169],[28.11597,30.85369],[28.09753,30.75074],[28.08766,30.75579],[28.0853,30.74913],[28.08505,30.74941],[28.07041,30.83271],[28.06643,30.84243]];
+const DEFAULT_REF=OSM_LC.map((c,i)=>({line:'أبو قرقاص – المنيا',km:'',type:'مزلقان',name:'نقطة OSM '+ar(i+1),dir:'',lat:c[0],lon:c[1],src:'OSM'}))
+ .concat(['أبوقرقاص البحري','مزلقان ٥٦ القبلي','سفاي','أبيوها','تليدم','منسافيس'].map(n=>({line:'أبو قرقاص – المنيا',km:'',type:'مزلقان',name:n,dir:'',lat:0,lon:0,src:'MINA'})));
 let PICK=0;
 let REF=[];try{REF=JSON.parse(localStorage.getItem(REFKEY)||'[]')}catch(e){REF=[]}
 if(!REF.length)REF=DEFAULT_REF.slice();
@@ -509,12 +511,22 @@ const ST_ORDER=['مطاي','سمالوط','المنيا','أبو قرقاص','ا
 const ST_NOKM=['سمالوط','أبو قرقاص','الروضة','منسافيس','أبيوها'];
 const LC_SCOPE=['أبوقرقاص البحري','مزلقان ٥٦ القبلي','سفاي','أبيوها','تليدم','منسافيس'];
 const LC_GOV=['الشعراوية','البيهو','إطسا','صفط اللبن','زهرة','البرجاية','دماريس','الأخصاص','الحبشي','كوبري المنصورة','ماقوسة','بني أحمد','الحواصلية','منسافيس','أبيوها','أبوقرقاص','سفاي','إتليدم','المحرص','أم السبعة','الروضة','معصرة ملوي','تل العمارنة','ديرمواس'];
+const SRCL={OSM:'خرايط OSM (تقريبي)',JICA:SRC_JICA,MINA:SRC_MINA};
+function kmLab(v){return (v===''||v==null||isNaN(+v))?'كيلومتر غير متوفر':'كم '+ar(v)}
+function srcLab(s){return s?(SRCL[s]||s):''}
 function stInfo(n){
  if(!n||n==='محتاج من عمر')return {km:'—',src:''};
- if(n==='أبو قرقاص')return {km:'بين ٢٤٧ و٢٩٢ كم من القاهرة',src:SRC_JICA,note:'مسافة مشتقة من محطتين موثوقتين (المنيا ٢٤٧ وملوي ٢٩٢)'};
- if(ST_KM[n]!=null)return {km:'كم '+ar(ST_KM[n]),src:SRC_JICA};
- if(ST_NOKM.indexOf(n)>-1)return {km:'كيلومتر غير منشور',src:''};
- return {km:'كيلومتر غير منشور',src:''};
+ if(n==='أبو قرقاص')return {km:'غير متوفر',src:'',note:'كيلومترها مش منشور. ترتيبها بين المنيا (٢٤٧) وملوي (٢٩٢)'};
+ if(n==='الروضة')return {km:'غير متوفر',src:'',note:'كيلومترها مش منشور. ترتيبها بعد أبو قرقاص وقبل ملوي'};
+ if(ST_KM[n]!=null)return {km:'كم '+ar(ST_KM[n])+' من القاهرة',src:SRC_JICA};
+ if(ST_NOKM.indexOf(n)>-1)return {km:'غير متوفر',src:'',note:'كيلومترها مش منشور'};
+ return {km:'غير متوفر',src:''};
+}
+function stTable(){
+ const inOrder=ST_ORDER.slice();
+ const rest=Object.keys(ST_KM).filter(n=>inOrder.indexOf(n)<0).sort((a,b)=>ST_KM[a]-ST_KM[b]);
+ const row=n=>{const i=stInfo(n);return `<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:6px 0"><b>${esc(n)}</b> • ${i.km}${i.src?' • المصدر: '+esc(i.src):''}${i.note?' • '+i.note:''}</div>`};
+ return inOrder.concat(rest).map(row).join('');
 }
 function stnList(line){const a=['محتاج من عمر'].concat(ST_ORDER);stnsFor(line).forEach(x=>{if(a.indexOf(x)<0)a.push(x)});return a}
 function stInfoHtml(n){const i=stInfo(n);return (i.km||'')+(i.src?' • المصدر: '+i.src:'')+(i.note?' • '+i.note:'')}
@@ -530,13 +542,14 @@ function vRef(){
  $('#app').innerHTML=`<div class="card"><b>الخط المرجعي</b><div class="meta">أرقام السيمافورات والمزلقانات والتحويلات والكيلومترات مش موجودة في خرائط OSM، فبتتضاف هنا وتتخزن على جهازك بس.</div>
  <label>استيراد من ملف CSV / Excel</label><input id="csvf" type="file" accept=".csv,text/csv,.txt">
  <div class="meta">الأعمدة: الخط، الكيلومتر، النوع، الرقم أو الاسم، الاتجاه، خط العرض، خط الطول (آخر عمودين اختياريين)</div></div>
+ <div class="card"><b>محطات الخط (أرقام موثقة)</b><div class="meta">الكيلومترات من القاهرة، والمصدر مكتوب جنب كل رقم. أي محطة كيلومترها مش منشور مكتوب «غير متوفر».</div>${stTable()}</div>
  <div class="card"><b>إضافة عنصر يدوي</b>
  <div class="row"><div><label>الخط</label><input id="rline" placeholder="القاهرة – الإسكندرية"></div><div><label>الكيلومتر</label><input id="rkm" type="number" step="0.001" inputmode="decimal"></div></div>
  <div class="row"><div><label>النوع</label><select id="rtype"><option>سيمافور</option><option>مزلقان</option><option>تحويلة</option><option>محطة</option><option>تراك</option><option>عازل</option></select></div><div><label>الاتجاه</label><select id="rdir"><option>الاتجاهين</option><option>نازل</option><option>طالع</option></select></div></div>
  <label>الرقم أو الاسم</label><input id="rname" placeholder="S-12 / مزلقان بنها">
  <button class="btn s" id="radd"> إضافة</button></div>
  <div class="card"><b>العناصر (${ar(REF.length)})</b><div id="rlist"></div><button class="btn w sm" id="rclr">مسح الكل</button></div>`;
- const list=()=>{$('#rlist').innerHTML=REF.length?REF.map((r,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:6px 0">${esc(r.type)} <b>${esc(r.name||'-')}</b> • كم ${ar(r.km)} • ${esc(r.line)} • ${esc(r.dir||'')} <button class="btn sm" data-del="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه فاضي</div>';
+ const list=()=>{$('#rlist').innerHTML=REF.length?REF.map((r,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:6px 0">${esc(r.type)} <b>${esc(r.name||'-')}</b> • ${kmLab(r.km)} • ${esc(r.line)}${r.dir?' • '+esc(r.dir):''}${r.src?' • المصدر: '+esc(srcLab(r.src)):''} <button class="btn sm" data-del="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه فاضي</div>';
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{REF.splice(+b.dataset.del,1);refSave();vRef()})};
  list();
  const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const items=refCSV(r.result);if(!items.length)return toast('الملف مفيهوش صفوف مفهومة');REF=REF.concat(items);refSave();toast('تم استيراد '+ar(items.length)+' عنصر ');vRef()};r.readAsText(f,'utf-8')};
@@ -605,7 +618,7 @@ function vPanel(){
   byLine[line].forEach(r=>{const st=pStatus(r);
   body+=`<div class="prow" data-i="${REF.indexOf(r)}" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #dde4ea">
    <span style="width:10px;height:10px;border-radius:50%;background:${st.c};flex:none"></span>
-   <span style="min-width:58px;font-weight:700">كم ${ar(r.km)}</span>
+   <span style="min-width:58px;font-weight:700">${kmLab(r.km)}</span>
    <span style="flex:1">${esc(r.type)} ${esc(r.name||'')}</span>
    <span class="meta" style="color:${st.c};font-weight:700">${st.t}</span></div>`});
   body+='</div></div>';
@@ -621,7 +634,7 @@ function vPanel(){
  body+='</div>';
  const tr=all.filter(r=>String(r.type).indexOf('تراك')>-1);
  body+=`<div class="card"><b>الأتراك (${ar(tr.length)})</b>`;
- body+=tr.length?tr.map(r=>`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(r.name||'-')} • ${esc(r.line)} • كم ${ar(r.km)} • ${esc(r.dir||'')}</div>`).join(''):'<div class="meta">محتاج بيانات — ضيف الأتراك في الخط المرجعي بنوع «تراك».</div>';
+ body+=tr.length?tr.map(r=>`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(r.name||'-')} • ${esc(r.line)} • ${kmLab(r.km)} • ${esc(r.dir||'')}</div>`).join(''):'<div class="meta">محتاج بيانات — ضيف الأتراك في الخط المرجعي بنوع «تراك».</div>';
  body+='</div>';
  }
  $('#app').innerHTML=`<div class="card"><b>لوحة المسار — ${esc(reg.n)}</b>
