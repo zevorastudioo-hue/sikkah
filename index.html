@@ -166,7 +166,9 @@ function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</op
 /* ===== وضع العامل ===== */
 const MODEKEY='sikkah.mode.v1';
 let MODE=localStorage.getItem(MODEKEY)||'worker';
-let W={step:'home',type:'',key:'',img:null,gps:null};
+const SHOW_REPORTER=false;
+let REPORTER=localStorage.getItem('sikkah.reporter')||'';
+let W={step:'home',type:'',key:'',img:null,gps:null,rep:REPORTER};
 const SV={
  rail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>',
  ins:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="7" height="6" rx="1.5"/><rect x="14" y="9" width="7" height="6" rx="1.5"/><path d="M12 8v8" stroke-dasharray="2 3"/></svg>',
@@ -231,6 +233,7 @@ function vWorker(){
   <div class="wlab">الخطورة</div>
   <div class="wsev">${[['n','عادي'],['m','مستعجل'],['u','خطر يوقف الحركة']].map(x=>`<button data-s="${x[0]}" class="${W.sev===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
   <input class="wnote" id="wnote" placeholder="ملاحظة قصيرة (اختياري)" value="${esc(W.note||'')}">
+  ${SHOW_REPORTER?`<input class="wnote" id="wrep" placeholder="اسم اللي بلّغ (اختياري)" value="${esc(W.rep||REPORTER||'')}">`:''}
   <input id="wimg" type="file" accept="image/*" capture="environment" style="display:none">
   <button class="wcam" id="wcam">${W.img?'صوّر صورة تانية':'صوّر العطل'}</button>
   ${W.img?`<img src="${W.img}" style="width:100%;max-height:120px;object-fit:cover;border-radius:16px;margin-top:10px">`:''}
@@ -239,6 +242,7 @@ function vWorker(){
   </div>`;
  $('#wkm').oninput=e=>{W.km=e.target.value;W.kmTouched=1};
  $('#wnote').oninput=e=>{W.note=e.target.value};
+ if($('#wrep'))$('#wrep').oninput=e=>{W.rep=e.target.value;REPORTER=e.target.value.trim();localStorage.setItem('sikkah.reporter',REPORTER)};
  A.querySelectorAll('.wsev button').forEach(bt=>bt.onclick=()=>{W.sev=bt.dataset.s;vWorker()});
  A.querySelectorAll('.wdir button').forEach(bt=>bt.onclick=()=>{W.dir=bt.dataset.d;vWorker()});
  $('#wcam').onclick=()=>$('#wimg').click();
@@ -252,7 +256,7 @@ function makeFault(nr){
  const g=W.gps,t=Date.now();
  S.rno=(S.rno||0)+1;
  const no='SK-'+String(S.rno).padStart(4,'0');
- const f={id:++S.seq,rno:no,tlabel:W.type,type:W.key,sev:(W.sev||'n'),line:(W.line||LINES[0]),dir:(W.dir||''),station:'',track:'',cross:(nr?nr.r.name:''),km:(W.km!==''&&W.km!=null&&!isNaN(Number(W.km)))?Number(W.km):null,desc:((W.note||'').trim()),t:t,status:'open',who:WHO[0],img:W.img||null,gps:g||null,synced:navigator.onLine,by:'worker'};
+ const f={id:++S.seq,rno:no,tlabel:W.type,type:W.key,sev:(W.sev||'n'),line:(W.line||LINES[0]),dir:(W.dir||''),station:'',track:'',cross:(nr?nr.r.name:''),km:(W.km!==''&&W.km!=null&&!isNaN(Number(W.km)))?Number(W.km):null,desc:((W.note||'').trim()),t:t,status:'open',who:WHO[0],img:W.img||null,gps:g||null,synced:navigator.onLine,by:'worker',rep:(W.rep||REPORTER||'').trim()};
  S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();W.f=f;return f;
 }
 function textOf(f){
@@ -260,6 +264,7 @@ function textOf(f){
  if(f.gps)L.push('الموقع: '+f.gps[0].toFixed(5)+' ، '+f.gps[1].toFixed(5));
  if(f.cross)L.push('أقرب نقطة في الخط المرجعي: '+f.cross);
  if(f.desc)L.push('ملاحظة: '+f.desc);
+ if(f.rep)L.push('اسم اللي بلّغ: '+f.rep);
  if(f.img)L.push('الصورة: متصورة على الجهاز (هتبعت لوحدها)');
  return L.join('\n');
 }
@@ -286,8 +291,11 @@ async function buildReport(f){
   ['أقرب نقطة مرجعية',f.cross||'—'],
   ['الملاحظة',f.desc||'—']
  ];
+ if(f.rep)rows.push(['اسم اللي بلّغ',f.rep]);
  const m=document.createElement('canvas').getContext('2d');
- const fL='400 30px NaskhAR, Tahoma, Arial', fV='700 32px NaskhAR, Tahoma, Arial';
+ const fL='400 30px NaskhAR, Tahoma, Arial', fV='700 32px NaskhAR, Tahoma, Arial', fN='700 32px Arial, Helvetica, sans-serif', fN2='400 28px Arial, Helvetica, sans-serif';
+ const SEVC={n:'#2e7d32',m:'#ef8f00',u:'#d32f2f'};
+ const sevKey=f.sev||'n';
  const valW=WD-PAD*2-210;
  const laid=rows.map(r=>{m.font=fV;const lines=wrapTxt(m,r[1],valW);return {k:r[0],lines:lines,h:Math.max(58,lines.length*44+18)}});
  const rowsH=laid.reduce((a,b)=>a+b.h,0);
@@ -303,14 +311,20 @@ async function buildReport(f){
  // meta line
  const isLatin=z=>!/[\u0600-\u06FF]/.test(z);
  const LTR=z=>isLatin(z)?('\u202A'+z+'\u202C'):z;
- x.direction='rtl';x.textAlign='right';x.font=fL;x.fillStyle='#5d6b7a';x.fillText(LTR(fd(f.t)),WD-PAD,150);
+ x.direction='ltr';x.textAlign='right';x.font=fN2;x.fillStyle='#5d6b7a';x.fillText(fd(f.t),WD-PAD,150);
  // table
  let y=24+96+40;
  laid.forEach((r,idx)=>{
-  x.fillStyle=idx%2?'#f6f8fa':'#ffffff';roundRect(x,PAD-16,y-14,WD-2*(PAD-16),r.h,12);x.fill();
+  const isSev=(r.k==='الخطورة');
+  x.fillStyle=isSev?'#f2f4f7':(idx%2?'#f6f8fa':'#ffffff');roundRect(x,PAD-16,y-14,WD-2*(PAD-16),r.h,12);x.fill();
+  if(isSev){x.fillStyle=SEVC[sevKey];roundRect(x,WD-PAD+2,y-8,11,r.h-12,6);x.fill()}
   x.textAlign='right';x.font=fL;x.fillStyle='#5d6b7a';x.fillText(r.k,WD-PAD,y+24);
-  x.textAlign='left';x.font=fV;x.fillStyle='#14212e';
-  r.lines.forEach((ln,i)=>{x.direction='rtl';x.textAlign='left';x.fillText(LTR(ln),PAD,y+24+i*44)});
+  r.lines.forEach((ln,i)=>{
+   const lat=isLatin(ln);
+   x.direction=lat?'ltr':'rtl';x.textAlign='left';
+   x.font=lat?fN:fV;x.fillStyle=isSev?SEVC[sevKey]:'#14212e';
+   x.fillText(lat?ln:LTR(ln),PAD,y+24+i*44);
+  });
   y+=r.h;
  });
  // photo
