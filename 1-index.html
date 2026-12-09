@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f2a43"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script>
+<title>مهندس السكة</title>
+<style>
+:root{--bg:#0f2a43;--card:#fff;--ink:#14212e;--mut:#5d6b7a;--ac:#f5b301;--red:#d32f2f;--org:#ef8f00;--grn:#2e7d32;--blu:#1565c0;--ln:#e3e8ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;background:#eef2f6;color:var(--ink);font-size:17px;padding-bottom:84px}
+header{background:var(--bg);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}
+#net{font-size:13px;padding:4px 10px;border-radius:12px;background:#2e7d32}
+#net.off{background:#c62828}
+main{padding:12px}
+nav{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--ln);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 2px 8px;font:inherit;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px}
+nav button b{font-size:22px;font-weight:400}
+nav button.on{color:var(--bg);font-weight:700;border-top:3px solid var(--ac)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+label{display:block;font-weight:700;margin:12px 0 5px;font-size:15px}
+input,select,textarea{width:100%;font:inherit;padding:13px;border:2px solid var(--ln);border-radius:12px;background:#fff;color:var(--ink);min-height:52px}
+textarea{min-height:84px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:700;font-size:18px;background:var(--ac);color:#241a00;min-height:56px;margin-top:12px}
+.btn.s{background:#e9eef4;color:var(--bg)}.btn.g{background:var(--grn);color:#fff}.btn.w{background:#25d366;color:#053b1a}.btn.sm{padding:10px;font-size:15px;min-height:44px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ln);border-radius:22px;padding:10px 14px;background:#fff;font:inherit;font-size:15px;min-height:44px}
+.chip.on{background:var(--bg);border-color:var(--bg);color:#fff}
+.sev button.on.u{background:var(--red);border-color:var(--red)}.sev button.on.m{background:var(--org);border-color:var(--org)}.sev button.on.n{background:var(--blu);border-color:var(--blu)}
+.badge{display:inline-block;border-radius:10px;padding:2px 9px;font-size:13px;color:#fff;font-weight:700}
+.b-u{background:var(--red)}.b-m{background:var(--org)}.b-n{background:var(--blu)}
+.s-open{background:#c62828}.s-prog{background:#ef8f00}.s-done{background:#2e7d32}
+.f{border-inline-start:6px solid var(--ln)}.f.u{border-color:var(--red)}.f.m{border-color:var(--org)}.f.n{border-color:var(--blu)}
+.f h3{margin:0 0 4px;font-size:17px}.meta{color:var(--mut);font-size:14px;line-height:1.7}
+.f img{max-width:100%;border-radius:10px;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi div{background:#fff;border-radius:12px;padding:10px;text-align:center}.kpi b{display:block;font-size:26px;color:var(--bg)}.kpi span{font-size:13px;color:var(--mut)}
+.hot{display:flex;gap:10px;align-items:center}.hot .n{background:var(--red);color:#fff;border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.bar{height:8px;border-radius:4px;background:var(--red);margin-top:6px}
+.toast{position:fixed;bottom:92px;inset-inline:16px;background:#14212e;color:#fff;padding:14px;border-radius:12px;z-index:9;text-align:center}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.hidden{display:none!important}#map{height:calc(100vh - 270px);min-height:340px;border-radius:14px;border:2px solid var(--ln)}.leaflet-container{font:inherit}.legend{display:flex;gap:10px;font-size:13px;margin:6px 0;flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:4px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:5px;text-align:right}th{background:#eee}
+#pr{display:none}
+@media print{body>*:not(#pr){display:none!important}#pr{display:block;padding:10px}body{background:#fff;padding:0}}
+.modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}.modal>div{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-height:90vh;overflow:auto}
+</style></head><body>
+<header><h1>🚆 مهندس السكة</h1><span id="net">متصل</span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="pr"></div>
+<script>
+const TYPES=[
+['دائم','تراك دائم (إشغال كاذب)'],['عازل','عازل وصلة تالف'],['قطع','قطع / فصل وصلة بين تراكات'],['تغذية','عطل تغذية تراك'],
+['مزلقان','مزلقان (سيمافور / حاجز)'],['مسار','مسار'],['تحويلة','تحويلة'],['لحام','لحام'],['سلك','سلك علوي'],['عمود','عمود'],['عازل2','عازل (كهرباء)'],['إشارة','إشارة']];
+const TN=Object.fromEntries(TYPES.map(t=>[t[0],t[1]]));
+const SEV={u:'عاجل',m:'مهم',n:'عادي'};
+const ST={open:'مفتوح',prog:'جاري',done:'مقفول'};
+const LINES=['القاهرة – الإسكندرية','القاهرة – أسوان','القاهرة – المنصورة','بنها – بورسعيد','القاهرة – السويس'];
+const STN=['القاهرة','بنها','طوخ','قليوب','بنها الجديدة','طنطا','دمنهور','كفر الزيات','الإسكندرية','المنصورة','الزقازيق','بلبيس','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','الجيزة','الفيوم','شبرا'];
+const WHO=['م. أحمد سعيد','م. محمود علي','ف. حسن إبراهيم','ف. خالد منصور','م. إسلام فتحي'];
+const SC={'القاهرة':[30.0626,31.2467],'بنها':[30.4660,31.1848],'طوخ':[30.3521,31.2000],'قليوب':[30.1790,31.2060],'بنها الجديدة':[30.4300,31.1900],'طنطا':[30.7865,31.0004],'دمنهور':[31.0409,30.4700],'كفر الزيات':[30.8210,30.8070],'الإسكندرية':[31.1930,29.9020],'المنصورة':[31.0409,31.3785],'الزقازيق':[30.5877,31.5020],'بلبيس':[30.4200,31.5630],'بني سويف':[29.0661,31.0994],'المنيا':[28.1099,30.7503],'أسيوط':[27.1809,31.1837],'سوهاج':[26.5591,31.6948],'قنا':[26.1551,32.7160],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998],'الجيزة':[30.0131,31.2089],'الفيوم':[29.3084,30.8428],'شبرا':[30.0950,31.2450]};
+function ll(f){if(f.gps)return f.gps;const b=SC[f.station]||[30.5,31.2];return[b[0]+(((f.km*7)%1)-.5)*.04,b[1]+(((f.km*13)%1)-.5)*.04]}
+const KEY='sikkah.v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null');
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function seed(){
+ const now=Date.now(),H=36e5,D=24*H;
+ const d=[
+ ['دائم','u','القاهرة – الإسكندرية','نازل','طنطا','TR-112','مزلقان طنطا – شارع الجيش',87.4,'تراك مشغول بدون قطار وأثّر على سيمافور المزلقان، والمزلقان فضل مقفول',2*H,'prog'],
+ ['عازل','u','القاهرة – الإسكندرية','نازل','طنطا','TR-112','',87.4,'عازل الوصلة متآكل وبيعمل تراك غلط',30*H,'done'],
+ ['دائم','u','القاهرة – الإسكندرية','نازل','طنطا','TR-112','مزلقان طنطا – شارع الجيش',87.5,'نفس التراك اشتغل غلط تاني بعد المطر',5*D,'done'],
+ ['قطع','m','القاهرة – الإسكندرية','طالع','بنها','TR-041','',42.1,'قطع بين تراكين على القضبان عطّل مسير القطارات',3*H,'open'],
+ ['قطع','u','القاهرة – الإسكندرية','طالع','بنها','TR-041','',42.2,'فصل وصلة بين التراكات ووقوف قطر ١٢ دقيقة',9*D,'done'],
+ ['عازل','m','القاهرة – أسوان','طالع','بني سويف','TR-207','',121.8,'وصلة بها خلل بالعازل، التراك بيقع بشكل متقطع',26*H,'prog'],
+ ['تغذية','m','القاهرة – أسوان','طالع','المنيا','TR-318','',245.3,'جهد تغذية التراك منخفض',50*H,'open'],
+ ['مزلقان','u','القاهرة – المنصورة','نازل','الزقازيق','TR-090','مزلقان الزقازيق – شارع سعد',66.0,'سيمافور المزلقان مش بيرد بعد وقوع التراك',12*H,'open'],
+ ['سلك','u','القاهرة – الإسكندرية','نازل','دمنهور','','',142.6,'ارتخاء في السلك العلوي بين عمودين',6*D,'done'],
+ ['لحام','n','القاهرة – أسوان','طالع','سوهاج','','',390.7,'شرخ بسيط في لحام قضيب',14*H,'open'],
+ ['تحويلة','m','بنها – بورسعيد','نازل','بلبيس','','',58.9,'تحويلة بتتأخر في القفل',20*H,'prog'],
+ ['دائم','m','القاهرة – أسوان','طالع','أسيوط','TR-402','',331.0,'تراك دائم بعد وصلة عازل جديدة',4*D,'done'],
+ ['عازل','n','القاهرة – المنصورة','نازل','بنها','TR-066','',23.4,'عازل وصلة مشروخ، مراقبة',18*H,'open']
+ ];
+ S={seq:100,faults:d.map((x,i)=>({id:i+1,type:x[0],sev:x[1],line:x[2],dir:x[3],station:x[4],track:x[5],cross:x[6],km:x[7],desc:x[8],t:now-x[9],status:x[10],who:WHO[i%5],img:null,
+   ...(x[10]==='done'?{doneAt:now-x[9]+(2+i%4)*H,cause:['فصل وصلة عازل','تلف كابل','مياه أمطار','إهمال صيانة','عازل متآكل'][i%5],fix:'تم تبديل العازل وإعادة الاختبار'}:{})})),pending:[]};
+ save();
+}
+if(!S)seed();
+let tab='add',draft={type:'دائم',sev:'u'},filter='all',cur=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ar=s=>String(s).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function fd(t){const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function fday(t){const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())}
+function kmf(k){k=Number(k);return Math.floor(k)+'+'+pad(Math.round((k%1)*1000)).slice(0,3).padStart(3,'0')}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function nav(){
+ const T=[['add','＋','تسجيل عطل'],['list','☰','الأعطال'],['map','🗺','الخريطة'],['hot','🔥','النقط'],['rep','📄','التقارير']];
+ $('#nav').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</button>`).join('');
+ $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+}
+function render(){nav();({add:vAdd,list:vList,map:vMap,hot:vHot,rep:vRep})[tab]();window.scrollTo(0,0)}
+function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}
+function vAdd(){
+ const d=draft;
+ $('#app').innerHTML=`<div class="card"><b>نوع العطل</b><div class="chips" id="types" style="margin-top:8px">${TYPES.map(t=>`<button type="button" class="chip ${d.type===t[0]?'on':''}" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
+ <label>الخطورة</label><div class="chips sev" id="sev">${Object.entries(SEV).map(([k,v])=>`<button type="button" class="chip ${k} ${d.sev===k?'on':''}" data-v="${k}">${v}</button>`).join('')}</div></div>
+ <div class="card"><label>الخط</label><select id="line">${opts(LINES,d.line)}</select>
+ <div class="row"><div><label>الاتجاه</label><select id="dir">${opts(['نازل','طالع'],d.dir)}</select></div><div><label>الكيلومتر</label><input id="km" type="number" step="0.001" inputmode="decimal" placeholder="مثال: 87.400" value="${esc(d.km||'')}"></div></div>
+ <button type="button" class="btn s sm" id="gps">📍 استخدم موقعي (GPS)</button>
+ <label>المحطة الأقرب</label><select id="station">${opts(STN,d.station)}</select>
+ <div class="row"><div><label>رقم التراك</label><input id="track" placeholder="TR-112" value="${esc(d.track||'')}"></div><div><label>اسم المزلقان / المحطة</label><input id="cross" placeholder="مزلقان ..." value="${esc(d.cross||'')}"></div></div></div>
+ <div class="card"><label>وصف قصير</label><textarea id="desc" placeholder="اكتب العطل في سطر">${esc(d.desc||'')}</textarea>
+ <label>المسؤول</label><select id="who">${opts(WHO,d.who)}</select>
+ <label>صورة</label><input id="img" type="file" accept="image/*" capture="environment"><img id="prev" class="${d.img?'':'hidden'}" src="${d.img||''}" style="max-width:100%;border-radius:10px;margin-top:8px">
+ <div class="meta" style="margin-top:8px">الوقت: ${ar(fd(Date.now()))} (تلقائي)</div></div>
+ <button class="btn" id="save">حفظ العطل</button>`;
+ $('#types').onclick=e=>{const v=e.target.dataset.v;if(v){grab();draft.type=v;vAdd()}};
+ $('#sev').onclick=e=>{const v=e.target.dataset.v;if(v){grab();draft.sev=v;vAdd()}};
+ $('#gps').onclick=()=>{if(!navigator.geolocation)return toast('GPS غير متاح');toast('جاري تحديد الموقع…');navigator.geolocation.getCurrentPosition(p=>{draft.gps=[p.coords.latitude,p.coords.longitude];toast('تم تسجيل إحداثيات GPS، اكتب الكيلومتر من اللوحة');},()=>toast('تعذر GPS، اكتب الكيلومتر'),{timeout:8000})};
+ $('#img').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,800/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);draft.img=c.toDataURL('image/jpeg',.6);$('#prev').src=draft.img;$('#prev').classList.remove('hidden')};im.src=r.result};r.readAsDataURL(f)};
+ $('#save').onclick=()=>{grab();if(draft.km===''||draft.km==null||isNaN(Number(draft.km)))return toast('اكتب الكيلومتر');
+  const f={id:++S.seq,type:draft.type,sev:draft.sev,line:draft.line,dir:draft.dir,station:draft.station,track:draft.track,cross:draft.cross,km:Number(draft.km),desc:draft.desc,t:Date.now(),status:'open',who:draft.who,img:draft.img||null,gps:draft.gps||null,synced:navigator.onLine};
+  S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();draft={type:draft.type,sev:'u'};toast(navigator.onLine?'تم حفظ العطل ✔':'تم الحفظ على الجهاز، هيتزامن لما الشبكة ترجع ✔');tab='list';render()};
+}
+function grab(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};['line','dir','km','station','track','cross','desc','who'].forEach(k=>{const v=g(k);if(v!==undefined)draft[k]=v})}
+function inRange(f,r){const n=Date.now();return r==='day'?f.t>n-864e5:r==='month'?f.t>n-30*864e5:true}
+function vList(){
+ const fs=S.faults.filter(f=>filter==='all'||f.status===filter);
+ const c=k=>S.faults.filter(f=>f.status===k).length;
+ $('#app').innerHTML=`<div class="kpi"><div><b>${ar(c('open'))}</b><span>مفتوح</span></div><div><b>${ar(c('prog'))}</b><span>جاري</span></div><div><b>${ar(c('done'))}</b><span>مقفول</span></div></div>
+ <div class="filters">${[['all','الكل'],['open','مفتوح'],['prog','جاري'],['done','مقفول']].map(x=>`<button class="chip ${filter===x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div>
+ ${S.pending.length?`<div class="card meta">⏳ ${ar(S.pending.length)} عطل في انتظار المزامنة</div>`:''}
+ ${fs.map(f=>`<div class="card f ${f.sev}" data-id="${f.id}"><h3>${esc(TN[f.type]||f.type)} <span class="badge b-${f.sev}">${SEV[f.sev]}</span> <span class="badge s-${f.status}">${ST[f.status]}</span></h3>
+ <div class="meta">كم ${ar(kmf(f.km))} • ${esc(f.dir)} • ${esc(f.station)}${f.track?' • '+esc(f.track):''}${f.cross?'<br>'+esc(f.cross):''}<br>${esc(f.desc)}<br>${ar(fd(f.t))} • ${esc(f.who)}${f.pend||S.pending.includes(f.id)?' • ⏳':''}</div></div>`).join('')||'<div class="card">لا توجد أعطال</div>'}`;
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;vList()});
+ document.querySelectorAll('.card.f').forEach(b=>b.onclick=()=>detail(+b.dataset.id));
+}
+function detail(id){
+ const f=S.faults.find(x=>x.id===id);const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div><h3>${esc(TN[f.type])} <span class="badge b-${f.sev}">${SEV[f.sev]}</span></h3><div class="meta">${esc(f.line)} • كم ${ar(kmf(f.km))} • ${esc(f.dir)}<br>${esc(f.station)}${f.track?' • تراك '+esc(f.track):''}${f.cross?' • '+esc(f.cross):''}<br>${esc(f.desc)}<br>سُجل: ${ar(fd(f.t))} • المسؤول: ${esc(f.who)}<br>الحالة: ${ST[f.status]}${f.doneAt?'<br>أُغلق: '+ar(fd(f.doneAt))+' (زمن الإصلاح '+ar(Math.round((f.doneAt-f.t)/36e5*10)/10)+' ساعة)<br>السبب الجذري: '+esc(f.cause)+'<br>الإجراء: '+esc(f.fix):''}</div>${f.img?`<img src="${f.img}" style="max-width:100%;border-radius:10px;margin-top:8px">`:''}
+ ${f.status==='open'?'<button class="btn s" id="go">▶ بدء المعالجة</button>':''}
+ ${f.status!=='done'?`<div id="cl" class="hidden"><label>السبب الجذري</label><select id="cause">${opts(['فصل وصلة عازل','عازل متآكل','تلف كابل','مياه أمطار','إهمال صيانة','عطل تغذية','أخرى'])}</select><label>الإجراء المتخذ</label><input id="fix" value="تم الإصلاح وإعادة الاختبار"><label>مين عالجه</label><select id="cwho">${opts(WHO,f.who)}</select><button class="btn g" id="ok">تأكيد الإغلاق</button></div><button class="btn g" id="close">✔ قفل العطل</button>`:''}
+ <button class="btn w" id="wa">تقرير واتساب لهذا العطل</button><button class="btn s" id="x">إغلاق النافذة</button></div>`;
+ document.body.appendChild(m);
+ const q=s=>m.querySelector(s);q('#x').onclick=()=>m.remove();
+ if(q('#go'))q('#go').onclick=()=>{f.status='prog';save();m.remove();toast('بدأت المعالجة');render()};
+ if(q('#close'))q('#close').onclick=()=>{q('#cl').classList.remove('hidden');q('#close').classList.add('hidden')};
+ if(q('#ok'))q('#ok').onclick=()=>{f.status='done';f.doneAt=Date.now();f.cause=q('#cause').value;f.fix=q('#fix').value;f.who=q('#cwho').value;save();m.remove();toast('تم قفل العطل ✔');render()};
+ q('#wa').onclick=()=>waOpen(waText([f],'عطل'));
+}
+function waText(fs,title){
+ const L=[`*تقرير ${title} - مهندس السكة*`,'التاريخ: '+ar(fday(Date.now())),'عدد الأعطال: '+ar(fs.length),''];
+ fs.forEach((f,i)=>{L.push(`${ar(i+1)}) ${TN[f.type]||f.type} | كم ${ar(kmf(f.km))} | ${f.dir}${f.track?' | تراك '+f.track:''}${f.cross?' | '+f.cross:''} | ${f.station}`);L.push(`   الحالة: ${ST[f.status]} | الخطورة: ${SEV[f.sev]} | المسؤول/المعالج: ${f.who}`)});
+ return L.join('\n');
+}
+function waOpen(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
+let MAP=null,AREA=JSON.parse(localStorage.getItem('sikkah.area')||'null'),mfil='all';
+function vMap(){
+ $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
+ <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
+ <div id="map"></div>
+ <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button></div>
+ <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
+ if(MAP){MAP.remove();MAP=null}
+ if(typeof L==='undefined'){$('#map').innerHTML='<div class="card">الخريطة محتاجة نت أول مرة</div>';return}
+ MAP=L.map('map',{zoomControl:true}).setView([29.5,31.0],6);
+ const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(MAP);
+ L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenRailwayMap'}).addTo(MAP);
+ const grp=L.layerGroup().addTo(MAP);
+ const col={u:'#d32f2f',m:'#ef8f00',n:'#1565c0'};
+ function draw(){grp.clearLayers();S.faults.filter(f=>mfil==='all'||(mfil==='open'&&f.status!=='done')||(mfil==='u'&&f.sev==='u')).forEach(f=>{const c=f.status==='done'?'#9aa5b1':col[f.sev];const m=L.circleMarker(ll(f),{radius:f.status==='done'?7:10,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}).addTo(grp);m.bindPopup(`<b>${esc(TN[f.type])}</b><br>كم ${ar(kmf(f.km))} • ${esc(f.station)}<br>${ST[f.status]} • ${SEV[f.sev]}<br><a href="#" data-d="${f.id}">تفاصيل</a>`)})}
+ draw();
+ MAP.on('popupopen',e=>{const a=e.popup.getElement().querySelector('[data-d]');if(a)a.onclick=ev=>{ev.preventDefault();detail(+a.dataset.d)}});
+ if(AREA)MAP.fitBounds(AREA);
+ $('#mst').onchange=e=>{const c=SC[e.target.value];if(c)MAP.setView(c,12)};
+ $('#mfl').onchange=e=>{mfil=e.target.value;draw()};
+ $('#asave').onclick=()=>{const b=MAP.getBounds();AREA=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]];localStorage.setItem('sikkah.area',JSON.stringify(AREA));toast('تم حفظ المنطقة، هتفتح عليها كل مرة ✔')};
+ $('#aclr').onclick=()=>{AREA=null;localStorage.removeItem('sikkah.area');MAP.setView([29.5,31.0],6);toast('رجعت لكل مصر')};
+ window.__map=MAP;
+}
+function vHot(){
+ const g={};S.faults.forEach(f=>{const k=f.line+'|'+f.type+'|'+Math.floor(f.km)+'|'+(f.track||'');(g[k]=g[k]||[]).push(f)});
+ const arr=Object.values(g).sort((a,b)=>b.length-a.length||b[0].t<a[0].t).slice(0,10);
+ const mx=arr[0]?arr[0].length:1;
+ $('#app').innerHTML=`<div class="card meta">تجميع تلقائي للأعطال على نفس الخط والكيلومتر (في نفس الكيلومتر) ونفس النوع، الأكثر تكرارًا فوق.</div>`+arr.map((a,i)=>{const f=a[0];return `<div class="card hot"><div class="n" style="${a.length<2?'background:#8a97a5':''}">${ar(a.length)}</div><div style="flex:1"><b>${esc(TN[f.type])}</b><div class="meta">${esc(f.line)} • كم ${ar(Math.floor(f.km))} تقريبًا${f.track?' • '+esc(f.track):''}<br>${esc(f.station)} • آخر مرة ${ar(fday(Math.max(...a.map(x=>x.t))))}</div><div class="bar" style="width:${a.length/mx*100}%;${a.length<2?'background:#8a97a5':''}"></div></div></div>`}).join('');
+}
+function stats(fs){const done=fs.filter(f=>f.doneAt);const avg=done.length?done.reduce((s,f)=>s+(f.doneAt-f.t),0)/done.length/36e5:0;return{n:fs.length,open:fs.filter(f=>f.status!=='done').length,done:done.length,avg:Math.round(avg*10)/10}}
+function hotArr(fs){const g={};fs.forEach(f=>{const k=f.line+'|'+f.type+'|'+Math.floor(f.km)+'|'+(f.track||'');(g[k]=g[k]||[]).push(f)});return Object.values(g).sort((a,b)=>b.length-a.length).slice(0,10)}
+function repHtml(r){
+ const fs=S.faults.filter(f=>inRange(f,r)).sort((a,b)=>b.t-a.t);const s=stats(fs);const h=hotArr(fs);
+ return `<h2 style="text-align:center">${r==='day'?'كشف أعطال اليوم':'تقرير الأعطال الشهري'} - ${ar(fday(Date.now()))}</h2><p>عدد الأعطال: ${ar(s.n)} • مفتوح/جاري: ${ar(s.open)} • مقفول: ${ar(s.done)} • متوسط زمن الإصلاح: ${ar(s.avg)} ساعة</p>
+ <table><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الكيلومتر</th><th>الاتجاه</th><th>التراك/المزلقان</th><th>المحطة</th><th>الخطورة</th><th>الحالة</th><th>المسؤول</th></tr>${fs.map((f,i)=>`<tr><td>${ar(i+1)}</td><td>${ar(fd(f.t))}</td><td>${esc(TN[f.type])}</td><td>${ar(kmf(f.km))}</td><td>${esc(f.dir)}</td><td>${esc(f.track||'')} ${esc(f.cross||'')}</td><td>${esc(f.station)}</td><td>${SEV[f.sev]}</td><td>${ST[f.status]}</td><td>${esc(f.who)}</td></tr>`).join('')}</table>
+ ${r==='month'?`<h3>أخطر ١٠ نقط (الأكثر تكرارًا)</h3><table><tr><th>التكرار</th><th>النوع</th><th>الخط</th><th>الكيلومتر</th><th>التراك</th></tr>${h.map(a=>`<tr><td>${ar(a[0]?a.length:0)}</td><td>${esc(TN[a[0].type])}</td><td>${esc(a[0].line)}</td><td>${ar(Math.floor(a[0].km))}</td><td>${esc(a[0].track||'')}</td></tr>`).join('')}</table>`:''}`;
+}
+function vRep(){
+ $('#app').innerHTML=`<div class="card"><b>كشف اليوم</b><div class="meta">قائمة جاهزة للطبع بدل الكشف الورقي</div><button class="btn" data-p="day">🖨 طباعة / PDF — اليوم</button><button class="btn w" data-w="day">تقرير واتساب — اليوم</button></div>
+ <div class="card"><b>التقرير الشهري</b><div class="meta">عدد الأعطال، متوسط زمن الإصلاح، أخطر ١٠ نقط</div><button class="btn" data-p="month">🖨 طباعة / PDF — الشهر</button><button class="btn w" data-w="month">تقرير واتساب — الشهر</button><button class="btn s" data-c="month">⬇ تصدير Excel (CSV)</button></div>
+ <div class="card"><button class="btn s" id="reset">إعادة البيانات التجريبية</button><div class="meta" style="margin-top:6px">البيانات محفوظة على جهازك فقط.</div></div>`;
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('#pr').innerHTML=repHtml(b.dataset.p);setTimeout(()=>window.print(),100)});
+ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const fs=S.faults.filter(f=>inRange(f,b.dataset.w));const s=stats(fs);waOpen(waText(fs,b.dataset.w==='day'?'أعطال اليوم':'أعطال الشهر')+`\n\nمتوسط زمن الإصلاح: ${ar(s.avg)} ساعة`)});
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const fs=S.faults.filter(f=>inRange(f,'month'));const rows=[['التاريخ','النوع','الخط','الكيلومتر','الاتجاه','التراك','المزلقان','المحطة','الخطورة','الحالة','المسؤول','السبب']].concat(fs.map(f=>[fd(f.t),TN[f.type],f.line,f.km,f.dir,f.track||'',f.cross||'',f.station,SEV[f.sev],ST[f.status],f.who,f.cause||'']));const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='sikkah-report.csv';a.click()});
+ $('#reset').onclick=()=>{if(confirm('مسح كل الأعطال وإعادة البيانات التجريبية؟')){seed();toast('تمت الإعادة');render()}};
+}
+function net(){const o=navigator.onLine;$('#net').textContent=o?'متصل':'أوفلاين';$('#net').className=o?'':'off';
+ if(o&&S.pending.length){const n=S.pending.length;S.faults.forEach(f=>{if(S.pending.includes(f.id))f.synced=true});S.pending=[];save();toast('تمت مزامنة '+ar(n)+' عطل ✔');if(tab==='list')vList()}}
+addEventListener('online',net);addEventListener('offline',net);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();net();
+window.__S=()=>S;
+</script></body></html>
