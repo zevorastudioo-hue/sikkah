@@ -168,7 +168,7 @@ function vMap(){
  $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mreg">${REGIONS.map(r=>`<option value="${r.id}"${r.id===REG().id?' selected':''}>${r.n}</option>`).join('')}</select><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
  <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
  <div id="map"></div>
- <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button></div>
+ <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button><button class="btn s sm" id="popen">🚦 لوحة المسار</button></div>
  <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
  if(MAP){MAP.remove();MAP=null}
  if(typeof L==='undefined'){$('#map').innerHTML='<div class="card">الخريطة محتاجة نت أول مرة</div>';return}
@@ -187,6 +187,7 @@ function vMap(){
  $('#aclr').onclick=()=>{AREA=null;localStorage.removeItem('sikkah.area');MAP.setView([29.5,31.0],6);toast('رجعت لكل مصر')};
  $('#ropen').onclick=()=>vRef();
  $('#aopen').onclick=()=>vAdm();
+ $('#popen').onclick=()=>vPanel();
  $('#mreg').onchange=e=>{localStorage.setItem('sikkah.region',e.target.value);AREA=null;localStorage.removeItem('sikkah.area');render()};
  setTimeout(()=>railDraw(),300);
  window.__map=MAP;
@@ -295,6 +296,42 @@ function vAdm(){
  $('#aadd').onclick=()=>{const n=($('#an').value||'').trim(),p=($('#ap').value||'').trim(),r=$('#ar').value;if(!n||!p.replace(/[^0-9]/g,''))return toast('اكتب الاسم والرقم');ADM.push({name:n,phone:p,role:r});admSave();vAdm();toast('تمت الإضافة ✔')};
 }
 window.vAdm=vAdm;
+/* ===== لوحة المسار ===== */
+function pStatus(it){
+ const near=S.faults.filter(f=>f.line===it.line&&Math.abs((f.km||0)-it.km)<=0.5);
+ if(!near.length)return {t:'مفيش أعطال مسجلة',c:'#90a4ae'};
+ const open=near.filter(f=>f.status==='open').length,prog=near.filter(f=>f.status==='prog').length;
+ if(open)return {t:'عطل مفتوح ('+ar(open)+')',c:'#d32f2f',f:near.find(f=>f.status==='open')};
+ if(prog)return {t:'جاري المعالجة ('+ar(prog)+')',c:'#ef8f00',f:near.find(f=>f.status==='prog')};
+ return {t:'سليم ('+ar(near.length)+' عطل مقفول)',c:'#2e7d32',f:near[0]};
+}
+function vPanel(){
+ const reg=REG();
+ const all=REF.slice().sort((a,b)=>a.km-b.km);
+ const byLine={};all.forEach(r=>{(byLine[r.line]=byLine[r.line]||[]).push(r)});
+ let body='';
+ if(!all.length){
+  body=`<div class="card"><b>محتاج بيانات</b><div class="meta">مفيش عناصر في الخط المرجعي للمنطقة دي. استورد ملف CSV أو ضيف عنصر يدويًا، وهتظهر هنا بترتيب الكيلومتر.</div>
+  <div class="meta" style="margin-top:8px">المحطات: محتاج بيانات • المزلقانات: محتاج بيانات • التحويلات: محتاج بيانات • السيمافورات: محتاج بيانات • الأتراك: محتاج بيانات</div>
+  <button class="btn s" id="pimp">📋 افتح الخط المرجعي</button></div>`;
+ } else {
+  Object.keys(byLine).forEach(line=>{
+   body+=`<div class="card"><b>${esc(line)}</b><div class="meta">${ar(byLine[line].length)} عنصر</div><div style="margin-top:10px;border-inline-start:4px solid #0f2a43;padding-inline-start:10px">`;
+   byLine[line].forEach(r=>{const st=pStatus(r);
+    body+=`<div class="prow" data-i="${REF.indexOf(r)}" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #dde4ea">
+      <span style="width:10px;height:10px;border-radius:50%;background:${st.c};flex:none"></span>
+      <span style="min-width:58px;font-weight:700">كم ${ar(r.km)}</span>
+      <span style="flex:1">${esc(r.type)} ${esc(r.name||'')}</span>
+      <span class="meta" style="color:${st.c};font-weight:700">${st.t}</span></div>`});
+   body+='</div></div>';
+  });
+ }
+ $('#app').innerHTML=`<div class="card"><b>لوحة المسار — ${esc(reg.n)}</b>
+  <div class="meta" style="margin-top:6px;background:#fff3cd;border-radius:8px;padding:8px">⚠️ لوحة عرض وتسجيل فقط — مش تحكم فعلي في إشارات أو قطارات.</div></div>${body}`;
+ if($('#pimp'))$('#pimp').onclick=()=>vRef();
+ document.querySelectorAll('.prow').forEach(el=>el.onclick=()=>{const it=REF[+el.dataset.i];const st=pStatus(it);if(st.f)detail(st.f.id);else toast('مفيش عطل مسجل على العنصر ده')});
+}
+window.vPanel=vPanel;
 render();net();
 window.__S=()=>S;
 </script></body></html>
