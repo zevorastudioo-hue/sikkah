@@ -44,6 +44,18 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid 
 #pr{display:none}
 @media print{body>*:not(#pr){display:none!important}#pr{display:block;padding:10px}body{background:#fff;padding:0}}
 .modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}.modal>div{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-height:90vh;overflow:auto}
+.wrap{padding:14px}
+.wtitle{font-size:27px;font-weight:800;margin:6px 0 16px;text-align:center}
+.wbig{display:block;width:100%;padding:44px 16px;font-size:34px;font-weight:800;border-radius:26px;border:0;background:var(--ac);color:#14212e}
+.wsub{text-align:center;color:var(--mut);font-size:15px;margin-top:12px}
+.wlink{display:block;margin:26px auto 0;background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tcard{background:#fff;border:2px solid var(--ln);border-radius:20px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;color:var(--ink);min-height:116px;text-align:center}
+.tcard svg{width:42px;height:42px}
+.wcam{display:block;width:100%;padding:28px;font-size:25px;font-weight:800;border-radius:22px;border:3px dashed var(--ac);background:#fff;color:var(--ink)}
+.wsend{display:block;width:100%;padding:26px;font-size:26px;font-weight:800;border-radius:22px;border:0;background:var(--grn);color:#fff;margin-top:14px}
+.wback{display:block;margin:14px auto 0;background:none;border:0;color:var(--mut);font-size:16px;text-decoration:underline}
+.wpick{text-align:center;font-size:19px;font-weight:700;margin:4px 0 14px}
 </style></head><body>
 <header><h1> مهندس السكة</h1><span id="net">متصل</span></header>
 <main id="app"></main>
@@ -97,15 +109,83 @@ const pad=n=>String(n).padStart(2,'0');
 const ar=s=>String(s).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 function fd(t){const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function fday(t){const d=new Date(t);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())}
-function kmf(k){k=Number(k);return Math.floor(k)+'+'+pad(Math.round((k%1)*1000)).slice(0,3).padStart(3,'0')}
+function kmf(k){if(k==null||k===''||isNaN(Number(k)))return '—';k=Number(k);return Math.floor(k)+'+'+pad(Math.round((k%1)*1000)).slice(0,3).padStart(3,'0')}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function nav(){
  const T=[['add','＋','تسجيل عطل'],['list','','الأعطال'],['map','','الخريطة'],['hot','','النقط'],['rep','','التقارير']];
  $('#nav').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}"><b>${t[1]}</b>${t[2]}</button>`).join('');
  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+ if(!$('#wback3')){const x=document.createElement('button');x.id='wback3';x.textContent='وضع العامل';x.style.cssText='position:fixed;bottom:86px;left:10px;z-index:9;background:#14212e;color:#fff;border:0;border-radius:14px;padding:8px 12px;font:inherit;font-size:13px;opacity:.85';x.onclick=()=>setMode('worker');document.body.appendChild(x)}
 }
-function render(){nav();({add:vAdd,list:vList,map:vMap,hot:vHot,rep:vRep})[tab]();window.scrollTo(0,0)}
+function render(){
+ if(MODE==='worker'){$('#nav').innerHTML='';$('#nav').style.display='none';vWorker();window.scrollTo(0,0);return}
+ $('#nav').style.display='';nav();({add:vAdd,list:vList,map:vMap,hot:vHot,rep:vRep})[tab]();window.scrollTo(0,0)}
 function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}
+/* ===== وضع العامل ===== */
+const MODEKEY='sikkah.mode.v1';
+let MODE=localStorage.getItem(MODEKEY)||'worker';
+let W={step:'home',type:'',key:'',img:null,gps:null};
+const SV={
+ rail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h18M3 17h18"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>',
+ ins:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="7" height="6" rx="1.5"/><rect x="14" y="9" width="7" height="6" rx="1.5"/><path d="M12 8v8" stroke-dasharray="2 3"/></svg>',
+ cut:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h6M15 12h6"/><path d="M10 7l4 10" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+ pow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2L5 14h5l-1 8 8-12h-5z"/></svg>',
+ xing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5l16 14M20 5L4 19"/><path d="M12 3v4"/><circle cx="12" cy="2.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
+ oth:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'
+};
+const WT=[['تراك كاذب','دائم','rail'],['عازل وصلة','عازل','ins'],['قطع بين تراكات','قطع','cut'],['عطل تغذية','تغذية','pow'],['مزلقان أو سيمافور','مزلقان','xing'],['حاجة تانية','أخرى','oth']];
+function setMode(m){MODE=m;localStorage.setItem(MODEKEY,m);W={step:'home',type:'',key:'',img:null,gps:null};render()}
+function dist2(a,b){const r=Math.PI/180,dla=(b[0]-a[0])*r,dlo=(b[1]-a[1])*r;const x=dlo*Math.cos(((a[0]+b[0])/2)*r);return Math.sqrt(dla*dla+x*x)*6371}
+function nearestRef(g){let best=null,bd=1e9;REF.forEach(r=>{if(!r.lat||!r.lon)return;const d=dist2(g,[r.lat,r.lon]);if(d<bd){bd=d;best=r}});return best&&bd<5?{r:best,d:bd}:null}
+function wGeo(){if(W.gps)return;if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{W.gps=[p.coords.latitude,p.coords.longitude];if(W.step==='shot')vWorker()},()=>{}, {enableHighAccuracy:true,timeout:8000})}
+function vWorker(){
+ const A=$('#app');
+ if(W.step==='home'){
+  A.innerHTML=`<div class="wrap"><div class="wtitle">إيه اللي حصل؟</div>
+   <button class="wbig" id="wstart">بلّغ عن عطل</button>
+   <div class="wsub">دوسة واحدة، وتختار النوع، وتبعت للمهندس على واتساب</div>
+   <button class="wlink" id="weng">وضع المهندس</button></div>`;
+  $('#wstart').onclick=()=>{W.step='type';vWorker()};
+  $('#weng').onclick=()=>{if(confirm('تفتح وضع المهندس؟'))setMode('eng')};
+  return;
+ }
+ if(W.step==='type'){
+  A.innerHTML=`<div class="wrap"><div class="wtitle">نوع العطل</div>
+   <div class="grid2">${WT.map((t,i)=>`<button class="tcard" data-i="${i}">${SV[t[2]]}<span>${esc(t[0])}</span></button>`).join('')}</div>
+   <button class="wback" id="wback">رجوع</button></div>`;
+  A.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{const t=WT[+b.dataset.i];W.type=t[0];W.key=t[1];W.step='shot';wGeo();vWorker()});
+  $('#wback').onclick=()=>{W.step='home';vWorker()};
+  return;
+ }
+ // shot step
+ const nr=W.gps?nearestRef(W.gps):null;
+ A.innerHTML=`<div class="wrap"><div class="wpick">${esc(W.type)}</div>
+  <input id="wimg" type="file" accept="image/*" capture="environment" style="display:none">
+  <button class="wcam" id="wcam">صوّر العطل</button>
+  ${W.img?`<img src="${W.img}" style="width:100%;border-radius:18px;margin-top:12px">`:'<div class="wsub">الصورة اختيارية، بس بتوفر وقت كبير على المهندس</div>'}
+  <button class="wsend" id="wsend">أرسل للمهندس</button>
+  <div class="wsub">${W.gps?'موقعك اتسجل':'مفيش موقع مسجل'}</div>
+  <button class="wback" id="wback2">غيّر النوع</button></div>`;
+ $('#wcam').onclick=()=>$('#wimg').click();
+ $('#wimg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,900/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);W.img=c.toDataURL('image/jpeg',0.72);vWorker()};im.src=r.result};r.readAsDataURL(f)};
+ $('#wback2').onclick=()=>{W.step='type';vWorker()};
+ $('#wsend').onclick=()=>wSend(nr);
+}
+function wSend(nr){
+ const g=W.gps, t=Date.now();
+ const L=['عطل: '+W.type,'الوقت: '+fd(t)];
+ if(g)L.push('الموقع: '+g[0].toFixed(5)+' ، '+g[1].toFixed(5));
+ if(nr)L.push('أقرب نقطة في الخط المرجعي: '+(nr.r.type||'')+' '+(nr.r.name||'')+(nr.r.km?' — كم '+ar(nr.r.km):' — الكيلومتر غير معروف')+' — '+nr.r.line+' — على بعد '+ar(nr.d.toFixed(1))+' كم');
+ else L.push('أقرب نقطة في الخط المرجعي: مش معروفة');
+ if(W.img)L.push('الصورة: متصورة على الجهاز (هتبعت لوحدها)');
+ const txt=L.join('\n');
+ const f={id:++S.seq,type:W.key,sev:'n',line:(nr?nr.r.line:LINES[0]),dir:'',station:'',track:'',cross:(nr?nr.r.name:''),km:(nr&&nr.r.km?Number(nr.r.km):null),desc:W.type,t:t,status:'open',who:WHO[0],img:W.img||null,gps:g||null,synced:navigator.onLine,by:'worker'};
+ S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();
+ const ph=(ADM[0]&&ADM[0].phone)?String(ADM[0].phone).replace(/[^0-9]/g,''):'';
+ window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(txt),'_blank');
+ toast('تم تجهيز الرسالة على واتساب');
+ W={step:'home',type:'',key:'',img:null,gps:null};vWorker();
+}
 function vAdd(){
  const d=draft;
  $('#app').innerHTML=`<div class="card"><div class="meta" style="background:#fff3cd;border-radius:8px;padding:8px;margin-bottom:8px">المزلقانات وإحداثياتها من بيانات OpenStreetMap المفتوحة، والأرقام والكيلومترات لسه محتاجة تأكيد من عمر.</div><b>نوع العطل</b><div class="chips" id="types" style="margin-top:8px">${TYPES.map(t=>`<button type="button" class="chip ${d.type===t[0]?'on':''}" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
