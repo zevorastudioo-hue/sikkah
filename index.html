@@ -110,6 +110,7 @@ function vAdd(){
  <div class="row"><div><label>الاتجاه</label><select id="dir">${opts(['نازل','طالع'],d.dir)}</select></div><div><label>الكيلومتر</label><input id="km" type="number" step="0.001" inputmode="decimal" placeholder="مثال: 87.400" value="${esc(d.km||'')}"></div></div>
  <button type="button" class="btn s sm" id="gps">📍 استخدم موقعي (GPS)</button>
  <label>المحطة الأقرب</label><select id="station">${opts(STN,d.station)}</select>
+ <label>من الخط المرجعي (اختياري)</label><select id="refpick" onchange="refPick(this.value)"><option value="">— اختياري —</option>${REF.map((r,i)=>`<option value="${i}">${esc(r.type)} ${esc(r.name)} • كم ${ar(r.km)} • ${esc(r.line)}</option>`).join('')}</select>
  <div class="row"><div><label>رقم التراك</label><input id="track" placeholder="TR-112" value="${esc(d.track||'')}"></div><div><label>اسم المزلقان / المحطة</label><input id="cross" placeholder="مزلقان ..." value="${esc(d.cross||'')}"></div></div></div>
  <div class="card"><label>وصف قصير</label><textarea id="desc" placeholder="اكتب العطل في سطر">${esc(d.desc||'')}</textarea>
  <label>المسؤول</label><select id="who">${opts(WHO,d.who)}</select>
@@ -142,9 +143,10 @@ function detail(id){
  m.innerHTML=`<div><h3>${esc(TN[f.type])} <span class="badge b-${f.sev}">${SEV[f.sev]}</span></h3><div class="meta">${esc(f.line)} • كم ${ar(kmf(f.km))} • ${esc(f.dir)}<br>${esc(f.station)}${f.track?' • تراك '+esc(f.track):''}${f.cross?' • '+esc(f.cross):''}<br>${esc(f.desc)}<br>سُجل: ${ar(fd(f.t))} • المسؤول: ${esc(f.who)}<br>الحالة: ${ST[f.status]}${f.doneAt?'<br>أُغلق: '+ar(fd(f.doneAt))+' (زمن الإصلاح '+ar(Math.round((f.doneAt-f.t)/36e5*10)/10)+' ساعة)<br>السبب الجذري: '+esc(f.cause)+'<br>الإجراء: '+esc(f.fix):''}</div>${f.img?`<img src="${f.img}" style="max-width:100%;border-radius:10px;margin-top:8px">`:''}
  ${f.status==='open'?'<button class="btn s" id="go">▶ بدء المعالجة</button>':''}
  ${f.status!=='done'?`<div id="cl" class="hidden"><label>السبب الجذري</label><select id="cause">${opts(['فصل وصلة عازل','عازل متآكل','تلف كابل','مياه أمطار','إهمال صيانة','عطل تغذية','أخرى'])}</select><label>الإجراء المتخذ</label><input id="fix" value="تم الإصلاح وإعادة الاختبار"><label>مين عالجه</label><select id="cwho">${opts(WHO,f.who)}</select><button class="btn g" id="ok">تأكيد الإغلاق</button></div><button class="btn g" id="close">✔ قفل العطل</button>`:''}
- <button class="btn w" id="wa">تقرير واتساب لهذا العطل</button><button class="btn s" id="x">إغلاق النافذة</button></div>`;
+ <button class="btn w" id="wa">تقرير واتساب لهذا العطل</button><button class="btn s" id="wad">📤 أرسل للمهندس</button><button class="btn s" id="x">إغلاق النافذة</button></div>`;
  document.body.appendChild(m);
  const q=s=>m.querySelector(s);q('#x').onclick=()=>m.remove();
+ if(q('#wad'))q('#wad').onclick=()=>sendAdmin(f);
  if(q('#go'))q('#go').onclick=()=>{f.status='prog';save();m.remove();toast('بدأت المعالجة');render()};
  if(q('#close'))q('#close').onclick=()=>{q('#cl').classList.remove('hidden');q('#close').classList.add('hidden')};
  if(q('#ok'))q('#ok').onclick=()=>{f.status='done';f.doneAt=Date.now();f.cause=q('#cause').value;f.fix=q('#fix').value;f.who=q('#cwho').value;save();m.remove();toast('تم قفل العطل ✔');render()};
@@ -161,7 +163,7 @@ function vMap(){
  $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><select id="mst"><option value="">اختر محطة للتركيز</option>${Object.keys(SC).map(k=>`<option>${k}</option>`).join('')}</select><select id="mfl"><option value="all">كل الأعطال</option><option value="open">غير المقفولة</option><option value="u">العاجلة فقط</option></select></div>
  <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
  <div id="map"></div>
- <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button></div>
+ <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button></div>
  <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
  if(MAP){MAP.remove();MAP=null}
  if(typeof L==='undefined'){$('#map').innerHTML='<div class="card">الخريطة محتاجة نت أول مرة</div>';return}
@@ -178,6 +180,9 @@ function vMap(){
  $('#mfl').onchange=e=>{mfil=e.target.value;draw()};
  $('#asave').onclick=()=>{const b=MAP.getBounds();AREA=[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]];localStorage.setItem('sikkah.area',JSON.stringify(AREA));toast('تم حفظ المنطقة، هتفتح عليها كل مرة ✔')};
  $('#aclr').onclick=()=>{AREA=null;localStorage.removeItem('sikkah.area');MAP.setView([29.5,31.0],6);toast('رجعت لكل مصر')};
+ $('#ropen').onclick=()=>vRef();
+ $('#aopen').onclick=()=>vAdm();
+ setTimeout(()=>railDraw(),300);
  window.__map=MAP;
 }
 function vHot(){
@@ -207,6 +212,81 @@ function net(){const o=navigator.onLine;$('#net').textContent=o?'متصل':'أو
  if(o&&S.pending.length){const n=S.pending.length;S.faults.forEach(f=>{if(S.pending.includes(f.id))f.synced=true});S.pending=[];save();toast('تمت مزامنة '+ar(n)+' عطل ✔');if(tab==='list')vList()}}
 addEventListener('online',net);addEventListener('offline',net);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ===== طبقات السكة الحقيقية (OSM) + الخط المرجعي ===== */
+const RAILKEY='sikkah.rail.v1';
+let RAILDATA=null,railGroup=null,railOn={lines:1,st:1,lc:1,sw:1};
+async function railLoad(){if(RAILDATA)return RAILDATA;try{const c=localStorage.getItem(RAILKEY);if(c){RAILDATA=JSON.parse(c);return RAILDATA}}catch(e){}
+ try{const r=await fetch('rail.json');if(!r.ok)throw 0;RAILDATA=await r.json();try{localStorage.setItem(RAILKEY,JSON.stringify(RAILDATA))}catch(e){}}catch(e){RAILDATA=null}return RAILDATA}
+async function railDraw(){if(!window.__map||typeof L==='undefined')return;const d=await railLoad();if(!d)return;const m=window.__map;if(railGroup)m.removeLayer(railGroup);railGroup=L.layerGroup().addTo(m);
+ if(railOn.lines)d.lines.forEach(l=>{if(l[0]==='subway'||l[0]==='abandoned'||l[0]==='disused')return;const col=l[1]===1?'#e65100':'#37474f';L.polyline(l[4],{color:col,weight:l[0]==='rail'?2.5:1.3,opacity:.85}).bindTooltip((l[3]||l[0])+(l[1]===1?' • مكهرب':'')).addTo(railGroup)});
+ if(railOn.st)d.st.forEach(s=>L.circleMarker(s.ll,{radius:4,color:'#111',weight:1,fillColor:'#fff',fillOpacity:1}).bindTooltip(s.n||'محطة').addTo(railGroup));
+ if(railOn.lc)d.lc.forEach(p=>L.circleMarker(p,{radius:3,color:'#6a1b9a',weight:1,fillColor:'#ce93d8',fillOpacity:.95}).addTo(railGroup));
+ if(railOn.sw)d.sw.forEach(p=>L.circleMarker(p,{radius:3,color:'#00695c',weight:1,fillColor:'#80cbc4',fillOpacity:.95}).addTo(railGroup));
+ drawRef(m);
+}
+const REFKEY='sikkah.ref.v1';
+let REF=[];try{REF=JSON.parse(localStorage.getItem(REFKEY)||'[]')}catch(e){REF=[]}
+function refSave(){localStorage.setItem(REFKEY,JSON.stringify(REF))}
+function drawRef(m){const g=L.layerGroup().addTo(m);REF.forEach(r=>{if(r.lat&&r.lon)L.circleMarker([r.lat,r.lon],{radius:5,color:'#111',weight:1,fillColor:'#f5b301',fillOpacity:1}).bindTooltip(r.type+' '+(r.name||'')+' • كم '+r.km).addTo(g)})}
+function refPick(i){if(i==='')return;const r=REF[+i];if(!r)return;const set=(id,v)=>{const e=$('#'+id);if(e&&v!==undefined&&v!=='')e.value=v};
+ set('km',r.km);set('line',r.line);set('dir',r.dir);set('station',r.name);if(r.type&&r.type.indexOf('مزلقان')>-1)set('cross',r.name);grab();toast('اتملأ من الخط المرجعي ✔')}
+function refCSV(txt){const out=[];const rows=txt.replace(/\r/g,'').split('\n').filter(x=>x.trim());
+ rows.slice(1).forEach(l=>{const c=l.split(',');if(c.length<3)return;const o={line:(c[0]||'').trim(),km:parseFloat((c[1]||'').trim())||0,type:(c[2]||'').trim(),name:(c[3]||'').trim(),dir:(c[4]||'').trim(),lat:parseFloat((c[5]||'').trim())||0,lon:parseFloat((c[6]||'').trim())||0};if(o.line||o.name)out.push(o)});return out}
+function vRef(){
+ $('#app').innerHTML=`<div class="card"><b>الخط المرجعي</b><div class="meta">أرقام السيمافورات والمزلقانات والتحويلات والكيلومترات مش موجودة في خرائط OSM، فبتتضاف هنا وتتخزن على جهازك بس.</div>
+ <label>استيراد من ملف CSV / Excel</label><input id="csvf" type="file" accept=".csv,text/csv,.txt">
+ <div class="meta">الأعمدة: الخط، الكيلومتر، النوع، الرقم أو الاسم، الاتجاه، خط العرض، خط الطول (آخر عمودين اختياريين)</div></div>
+ <div class="card"><b>إضافة عنصر يدوي</b>
+ <div class="row"><div><label>الخط</label><input id="rline" placeholder="القاهرة – الإسكندرية"></div><div><label>الكيلومتر</label><input id="rkm" type="number" step="0.001" inputmode="decimal"></div></div>
+ <div class="row"><div><label>النوع</label><select id="rtype"><option>سيمافور</option><option>مزلقان</option><option>تحويلة</option><option>محطة</option><option>تراك</option><option>عازل</option></select></div><div><label>الاتجاه</label><select id="rdir"><option>الاتجاهين</option><option>نازل</option><option>طالع</option></select></div></div>
+ <label>الرقم أو الاسم</label><input id="rname" placeholder="S-12 / مزلقان بنها">
+ <button class="btn s" id="radd">➕ إضافة</button></div>
+ <div class="card"><b>العناصر (${ar(REF.length)})</b><div id="rlist"></div><button class="btn w sm" id="rclr">مسح الكل</button></div>`;
+ const list=()=>{$('#rlist').innerHTML=REF.length?REF.map((r,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:6px 0">${esc(r.type)} <b>${esc(r.name||'-')}</b> • كم ${ar(r.km)} • ${esc(r.line)} • ${esc(r.dir||'')} <button class="btn sm" data-del="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه فاضي</div>';
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{REF.splice(+b.dataset.del,1);refSave();vRef()})};
+ list();
+ const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const items=refCSV(r.result);if(!items.length)return toast('الملف مفيهوش صفوف مفهومة');REF=REF.concat(items);refSave();toast('تم استيراد '+ar(items.length)+' عنصر ✔');vRef()};r.readAsText(f,'utf-8')};
+ $('#csvf').onchange=imp;$('#csvf').oninput=imp;
+ $('#radd').onclick=()=>{const g=id=>($('#'+id)||{}).value||'';const o={line:g('rline').trim(),km:parseFloat(g('rkm'))||0,type:g('rtype'),name:g('rname').trim(),dir:g('rdir'),lat:0,lon:0};if(!o.line||!o.name)return toast('اكتب الخط والاسم');REF.push(o);refSave();vRef();toast('تمت الإضافة ✔')};
+ $('#rclr').onclick=()=>{if(confirm('مسح كل عناصر الخط المرجعي من الجهاز؟')){REF=[];refSave();vRef()}};
+}
+window.vRef=vRef;
+/* ===== أرقام الإدارة وإرسال واتساب ===== */
+const ADMKEY='sikkah.admins.v1';
+let ADM=[];try{ADM=JSON.parse(localStorage.getItem(ADMKEY)||'[]')}catch(e){ADM=[]}
+function admSave(){localStorage.setItem(ADMKEY,JSON.stringify(ADM))}
+function admText(f){const d=fd(f.t);let s='عطل '+(TN[f.type]||f.type)+'\nالتاريخ: '+d+'\nالخط: '+f.line+'\nالكيلومتر: '+kmf(f.km)+'\nالاتجاه: '+f.dir+'\nالمحطة: '+f.station;
+ if(f.track)s+='\nالتراك: '+f.track;if(f.cross)s+='\nالسيمافور/المزلقان: '+f.cross;
+ s+='\nالخطورة: '+SEV[f.sev]+'\nالحالة: '+ST[f.status]+'\nالمسجل: '+f.who;
+ if(f.gps)s+='\nالموقع: https://maps.google.com/?q='+f.gps[0]+','+f.gps[1];return s}
+function waOpen2(phone,txt){const p=String(phone).replace(/[^0-9]/g,'');if(!p)return false;window.open('https://wa.me/'+p+'?text='+encodeURIComponent(txt),'_blank');return true}
+function sendAdmin(f){if(!ADM.length){toast('ضيف أرقام الإدارة الأول');return vAdm()}
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div><h3>أرسل العطل لـ</h3><div class="meta">واتساب هيفتح بالنص جاهز، والعامل يدوس «إرسال» جوه واتساب نفسه.</div>
+ ${ADM.map((a,i)=>`<button class="btn s" data-a="${i}" style="margin-top:8px">📤 ${esc(a.name)} • ${esc(a.role||'')}</button>`).join('')}
+ <button class="btn g" id="all" style="margin-top:8px">إرسال للكل ورا بعض</button>
+ <button class="btn sm" id="mgr">⚙ إدارة الأرقام</button><button class="btn sm" id="x2">إغلاق</button></div>`;
+ document.body.appendChild(m);const q=s=>m.querySelector(s);
+ const txt=admText(f);
+ m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{waOpen2(ADM[+b.dataset.a].phone,txt);toast('فتح واتساب، دوس إرسال')});
+ q('#all').onclick=()=>{ADM.forEach((a,i)=>setTimeout(()=>waOpen2(a.phone,txt),i*500));toast('بيفتح واتساب لكل رقم، دوس إرسال في كل واحد')};
+ q('#mgr').onclick=()=>{m.remove();vAdm()};
+ q('#x2').onclick=()=>m.remove();
+}
+function vAdm(){
+ $('#app').innerHTML=`<div class="card"><b>أرقام الإدارة</b><div class="meta">الأرقام بتتخزن على جهازك بس، ومفيش أي رقم افتراضي. الإرسال بيتم بضغطة «إرسال» جوه واتساب، لأن الإرسال التلقائي محتاج واتساب بيزنس API مدفوع.</div>
+ <div id="alist"></div></div>
+ <div class="card"><b>إضافة رقم</b>
+ <label>الاسم</label><input id="an" placeholder="م. أحمد سعيد">
+ <label>الرقم (بكود الدولة)</label><input id="ap" type="tel" inputmode="tel" placeholder="2010xxxxxxx">
+ <label>الدور</label><select id="ar"><option>مهندس الصيانة</option><option>رئيس القسم</option><option>غرفة التحكم</option><option>مدير المنطقة</option><option>أخرى</option></select>
+ <button class="btn s" id="aadd">➕ إضافة</button></div>`;
+ const list=()=>{$('#alist').innerHTML=ADM.length?ADM.map((a,i)=>`<div class="meta" style="border-bottom:1px solid #e3e8ee;padding:8px 0"><b>${esc(a.name)}</b> • ${esc(a.phone)} • ${esc(a.role||'')} <button class="btn sm" data-d="${i}" style="padding:2px 8px">حذف</button></div>`).join(''):'<div class="meta">لسه مفيش أرقام</div>';
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ADM.splice(+b.dataset.d,1);admSave();vAdm()})};
+ list();
+ $('#aadd').onclick=()=>{const n=($('#an').value||'').trim(),p=($('#ap').value||'').trim(),r=$('#ar').value;if(!n||!p.replace(/[^0-9]/g,''))return toast('اكتب الاسم والرقم');ADM.push({name:n,phone:p,role:r});admSave();vAdm();toast('تمت الإضافة ✔')};
+}
+window.vAdm=vAdm;
 render();net();
 window.__S=()=>S;
 </script></body></html>
