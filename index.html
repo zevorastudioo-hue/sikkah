@@ -109,13 +109,17 @@ function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</op
 function vAdd(){
  const d=draft;
  $('#app').innerHTML=`<div class="card"><div class="meta" style="background:#fff3cd;border-radius:8px;padding:8px;margin-bottom:8px">المزلقانات وإحداثياتها من بيانات OpenStreetMap المفتوحة، والأرقام والكيلومترات لسه محتاجة تأكيد من عمر.</div><b>نوع العطل</b><div class="chips" id="types" style="margin-top:8px">${TYPES.map(t=>`<button type="button" class="chip ${d.type===t[0]?'on':''}" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
+ <div class="meta" style="margin-top:4px">أسماء المزلقانات: قائمة محافظة المنيا الرسمية (فبراير ٢٠١٤) — ٢٤ اسم للمحافظة كلها مش مقطعة على المقطع. «مزلقان ٥٦ القبلي» هو الوحيد له رقم رسمي منشور.</div>
  <label>الخطورة</label><div class="chips sev" id="sev">${Object.entries(SEV).map(([k,v])=>`<button type="button" class="chip ${k} ${d.sev===k?'on':''}" data-v="${k}">${v}</button>`).join('')}</div></div>
  <div class="card"><label>الخط</label><select id="line">${opts(LINES,d.line)}</select>
  <div class="row"><div><label>الاتجاه</label><select id="dir">${opts(['نازل','طالع'],d.dir)}</select></div><div><label>الكيلومتر</label><input id="km" type="number" step="0.001" inputmode="decimal" placeholder="مثال: 87.400" value="${esc(d.km||'')}"></div></div>
- <button type="button" class="btn s sm" id="gps">📍 استخدم موقعي (GPS)</button>
- <label>المحطة الأقرب</label><select id="station">${opts(stnsFor(d.line),d.station)}</select>
+ <div class="row"><button type="button" class="btn s sm" id="gps">📍 استخدم موقعي (GPS)</button><button type="button" class="btn s sm" id="pickmap">🗺 حدد النقطة على الخريطة</button></div>
+ ${draft.gps?`<div class="meta">إحداثيات محفوظة: ${draft.gps[0].toFixed(5)} , ${draft.gps[1].toFixed(5)}</div>`:''}
+ <label>المحطة الأقرب</label><select id="station">${opts(stnList(d.line),d.station)}</select>
+ <div class="meta" id="stinfo" style="background:#eef4fb;border-radius:8px;padding:6px;margin-top:4px">${esc(stInfoHtml(d.station))}</div>
  <label>من الخط المرجعي (اختياري)</label><select id="refpick" onchange="refPick(this.value)"><option value="">— اختياري —</option>${REF.map((r,i)=>`<option value="${i}">${esc(r.type)} ${esc(r.name)} • كم ${ar(r.km)} • ${esc(r.line)}</option>`).join('')}</select>
- <div class="row"><div><label>رقم التراك</label><input id="track" placeholder="TR-112" value="${esc(d.track||'')}"></div><div><label>اسم المزلقان / المحطة</label><input id="cross" placeholder="مزلقان ..." value="${esc(d.cross||'')}"></div></div></div>
+ <div class="row"><div><label>رقم التراك</label><input id="track" placeholder="TR-112" value="${esc(d.track||'')}"></div><div><label>اسم المزلقان</label><select id="cross"><option value="">— اختر من القايمة —</option><optgroup label="داخل نطاق أبو قرقاص (٦)">${LC_SCOPE.map(x=>`<option ${d.cross===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup><optgroup label="قائمة محافظة المنيا ٢٠١٤ (٢٤ اسم — المحافظة كلها)">${LC_GOV.map(x=>`<option ${d.cross===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup><option value="__other" ${d.cross&&LC_SCOPE.concat(LC_GOV).indexOf(d.cross)<0?'selected':''}>مش في القايمة (اكتب تحت)</option></select>
+ <input id="crosso" placeholder="اسم تاني (لو مش في القايمة)" value="${esc(LC_SCOPE.concat(LC_GOV).indexOf(d.cross)>-1?'':(d.cross||''))}" style="margin-top:6px"></div></div></div>
  <div class="card"><label>وصف قصير</label><textarea id="desc" placeholder="اكتب العطل في سطر">${esc(d.desc||'')}</textarea>
  <label>المسؤول</label><select id="who">${opts(WHO,d.who)}</select>
  <label>صورة</label><input id="img" type="file" accept="image/*" capture="environment"><img id="prev" class="${d.img?'':'hidden'}" src="${d.img||''}" style="max-width:100%;border-radius:10px;margin-top:8px">
@@ -123,15 +127,18 @@ function vAdd(){
  <button class="btn" id="save">حفظ العطل</button>`;
  $('#types').onclick=e=>{const v=e.target.dataset.v;if(v){grab();draft.type=v;vAdd()}};
  $('#line').onchange=()=>{grab();vAdd()};
+ $('#station').onchange=()=>{grab();vAdd()};
+ $('#pickmap').onclick=()=>{grab();PICK=1;tab='map';render();toast('دوس على النقطة اللي عايزها على الخريطة')};
  $('#sev').onclick=e=>{const v=e.target.dataset.v;if(v){grab();draft.sev=v;vAdd()}};
  $('#gps').onclick=()=>{if(!navigator.geolocation)return toast('GPS غير متاح');toast('جاري تحديد الموقع…');navigator.geolocation.getCurrentPosition(p=>{draft.gps=[p.coords.latitude,p.coords.longitude];toast('تم تسجيل إحداثيات GPS، اكتب الكيلومتر من اللوحة');},()=>toast('تعذر GPS، اكتب الكيلومتر'),{timeout:8000})};
  $('#img').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const k=Math.min(1,800/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);draft.img=c.toDataURL('image/jpeg',.6);$('#prev').src=draft.img;$('#prev').classList.remove('hidden')};im.src=r.result};r.readAsDataURL(f)};
  $('#save').onclick=()=>{grab();
   if(draft.refpick!==''&&draft.refpick!=null&&REF[+draft.refpick]&&draft.km!==''&&!isNaN(Number(draft.km))){REF[+draft.refpick].km=Number(draft.km);refSave()}if(draft.km===''||draft.km==null||isNaN(Number(draft.km)))return toast('اكتب الكيلومتر');
-  const f={id:++S.seq,type:draft.type,sev:draft.sev,line:draft.line,dir:draft.dir,station:draft.station,track:draft.track,cross:draft.cross,km:Number(draft.km),desc:draft.desc,t:Date.now(),status:'open',who:draft.who,img:draft.img||null,gps:draft.gps||null,synced:navigator.onLine};
+  const cname=(draft.cross&&draft.cross!=='__other')?draft.cross:(draft.crosso||'');
+  const f={id:++S.seq,type:draft.type,sev:draft.sev,line:draft.line,dir:draft.dir,station:draft.station,track:draft.track,cross:cname,km:Number(draft.km),desc:draft.desc,t:Date.now(),status:'open',who:draft.who,img:draft.img||null,gps:draft.gps||null,synced:navigator.onLine};
   S.faults.unshift(f);if(!navigator.onLine)S.pending.push(f.id);save();draft={type:draft.type,sev:'u'};toast(navigator.onLine?'تم حفظ العطل ✔':'تم الحفظ على الجهاز، هيتزامن لما الشبكة ترجع ✔');tab='list';render()};
 }
-function grab(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};['line','dir','km','station','track','cross','desc','who','refpick'].forEach(k=>{const v=g(k);if(v!==undefined)draft[k]=v})}
+function grab(){const g=id=>{const e=$('#'+id);return e?e.value:undefined};['line','dir','km','station','track','cross','crosso','desc','who','refpick'].forEach(k=>{const v=g(k);if(v!==undefined)draft[k]=v})}
 function inRange(f,r){const n=Date.now();return r==='day'?f.t>n-864e5:r==='month'?f.t>n-30*864e5:true}
 function vList(){
  const fs=S.faults.filter(f=>filter==='all'||f.status===filter);
@@ -171,6 +178,7 @@ function vMap(){
  <div class="legend"><span><i style="background:#d32f2f"></i>عاجل</span><span><i style="background:#ef8f00"></i>مهم</span><span><i style="background:#1565c0"></i>عادي</span><span>⚪ مقفول</span></div></div>
  <div id="map"></div>
  <div class="row"><button class="btn s sm" id="asave">📌 حفظ هذه المنطقة</button><button class="btn s sm" id="aclr">كل مصر</button><button class="btn s sm" id="ropen">📋 الخط المرجعي</button><button class="btn s sm" id="aopen">📞 أرقام الإدارة</button><button class="btn s sm" id="popen">🚦 لوحة المسار</button><button class="btn s sm" id="m3d">🧊 3D</button></div>
+ ${PICK?'<div class="card" style="background:#fff3cd">وضع تحديد النقطة: دوس على مكان العطل على الخريطة وهترجع لشاشة التسجيل ومعاك الإحداثيات. الاسم من القايمة والكيلومتر يدوي.</div>':''}
  <div class="meta" id="mnote">الخريطة والخطوط (OpenRailwayMap) محتاجة نت. المناطق اللي فتحتها بتتخزن للأوفلاين، والنقط بتظهر دايمًا. موقع العطل تقريبي من المحطة إلا لو سجلته بالـGPS.</div>`;
  if(MAP){MAP.remove();MAP=null}
  if(typeof L==='undefined'){$('#map').innerHTML='<div class="card">الخريطة محتاجة نت أول مرة</div>';return}
@@ -181,6 +189,7 @@ function vMap(){
  const col={u:'#d32f2f',m:'#ef8f00',n:'#1565c0'};
  function draw(){grp.clearLayers();S.faults.filter(f=>mfil==='all'||(mfil==='open'&&f.status!=='done')||(mfil==='u'&&f.sev==='u')).forEach(f=>{const c=f.status==='done'?'#9aa5b1':col[f.sev];const m=L.circleMarker(ll(f),{radius:f.status==='done'?7:10,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}).addTo(grp);m.bindPopup(`<b>${esc(TN[f.type])}</b><br>كم ${ar(kmf(f.km))} • ${esc(f.station)}<br>${ST[f.status]} • ${SEV[f.sev]}<br><a href="#" data-d="${f.id}">تفاصيل</a>`)})}
  draw();
+ MAP.on('click',e=>{if(!PICK)return;draft.gps=[e.latlng.lat,e.latlng.lng];draft.lat=e.latlng.lat;draft.lon=e.latlng.lng;PICK=0;tab='add';render();toast('تم تحديد النقطة على الخريطة ✔ الكيلومتر يتكتب يدوي')});
  MAP.on('popupopen',e=>{const a=e.popup.getElement().querySelector('[data-d]');if(a)a.onclick=ev=>{ev.preventDefault();detail(+a.dataset.d)}});
  if(AREA)MAP.fitBounds(AREA);
  $('#mst').onchange=e=>{const c=SC[e.target.value];if(c)MAP.setView(c,12)};
@@ -238,9 +247,28 @@ async function railDraw(){if(!window.__map||typeof L==='undefined')return;const 
 }
 const REFKEY='sikkah.ref.v1';
 const DEFAULT_REF=[[28.3124,30.73713],[28.14652,30.73621],[28.12818,30.84889],[28.12594,30.84169],[28.11597,30.85369],[28.09753,30.75074],[28.08766,30.75579],[28.0853,30.74913],[28.08505,30.74941],[28.07041,30.83271],[28.06643,30.84243]].map((c,i)=>({line:'أبو قرقاص – المنيا',km:'',type:'مزلقان',name:'مزلقان (OSM) '+ar(i+1),dir:'',lat:c[0],lon:c[1],src:'OSM'}));
+let PICK=0;
 let REF=[];try{REF=JSON.parse(localStorage.getItem(REFKEY)||'[]')}catch(e){REF=[]}
 if(!REF.length)REF=DEFAULT_REF.slice();
 function stnsFor(line){const s=['محتاج من عمر'];REF.filter(r=>r.line===line&&String(r.type).indexOf('محطة')>-1).forEach(r=>{if(s.indexOf(r.name)<0)s.push(r.name)});return s}
+/* ===== بيانات موثقة بمصادرها (مفيش رقم مخترع) ===== */
+const SRC_JICA='تعريفة الهيئة (JICA 2009)';
+const SRC_MINA='قائمة محافظة المنيا 2014';
+const ST_KM={'مطاي':208,'المنيا':247,'ملوي':292,'مغاغة':180,'بني مزار':198,'ديروط':313,'أسيوط':375};
+const ST_ORDER=['مطاي','سمالوط','المنيا','أبو قرقاص','الروضة','ملوي'];
+const ST_NOKM=['سمالوط','أبو قرقاص','الروضة','منسافيس','أبيوها'];
+const LC_SCOPE=['أبوقرقاص البحري','مزلقان ٥٦ القبلي','سفاي','أبيوها','تليدم','منسافيس'];
+const LC_GOV=['الشعراوية','البيهو','إطسا','صفط اللبن','زهرة','البرجاية','دماريس','الأخصاص','الحبشي','كوبري المنصورة','ماقوسة','بني أحمد','الحواصلية','منسافيس','أبيوها','أبوقرقاص','سفاي','إتليدم','المحرص','أم السبعة','الروضة','معصرة ملوي','تل العمارنة','ديرمواس'];
+function stInfo(n){
+ if(!n||n==='محتاج من عمر')return {km:'—',src:''};
+ if(n==='أبو قرقاص')return {km:'بين ٢٤٧ و٢٩٢ كم من القاهرة',src:SRC_JICA,note:'مسافة مشتقة من محطتين موثوقتين (المنيا ٢٤٧ وملوي ٢٩٢)'};
+ if(ST_KM[n]!=null)return {km:'كم '+ar(ST_KM[n]),src:SRC_JICA};
+ if(ST_NOKM.indexOf(n)>-1)return {km:'كيلومتر غير منشور',src:''};
+ return {km:'كيلومتر غير منشور',src:''};
+}
+function stnList(line){const a=['محتاج من عمر'].concat(ST_ORDER);stnsFor(line).forEach(x=>{if(a.indexOf(x)<0)a.push(x)});return a}
+function stInfoHtml(n){const i=stInfo(n);return (i.km||'')+(i.src?' • المصدر: '+i.src:'')+(i.note?' • '+i.note:'')}
+
 function refSave(){localStorage.setItem(REFKEY,JSON.stringify(REF))}
 function drawRef(m){const g=L.layerGroup().addTo(m);REF.forEach(r=>{if(r.lat&&r.lon)L.circleMarker([r.lat,r.lon],{radius:5,color:'#111',weight:1,fillColor:'#f5b301',fillOpacity:1}).bindTooltip(r.type+' '+(r.name||'')+' • كم '+r.km).addTo(g)})}
 function refPick(i){if(i==='')return;const r=REF[+i];if(!r)return;
