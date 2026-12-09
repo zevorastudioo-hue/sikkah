@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f2a43"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script><link rel="stylesheet" href="maplibre-gl.css"><script src="maplibre-gl.js"></script>
+<meta name="theme-color" content="#0f2a43"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script>
 <title>مهندس السكة</title>
 <style>
 :root{--bg:#0f2a43;--card:#fff;--ink:#14212e;--mut:#5d6b7a;--ac:#f5b301;--red:#d32f2f;--org:#ef8f00;--grn:#2e7d32;--blu:#1565c0;--ln:#e3e8ee}
@@ -354,28 +354,37 @@ function vPanel(){
 window.vPanel=vPanel;
 /* ===== خريطة 3D ===== */
 let M3=null;
+function loadM3(){return new Promise(res=>{if(typeof maplibregl!=='undefined')return res();
+ const l=document.createElement('link');l.rel='stylesheet';l.href='maplibre-gl.css';document.head.appendChild(l);
+ const s=document.createElement('script');s.src='maplibre-gl.js';s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 function inBox(p,b){return p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]}
 function vMap3D(){
+ window.scrollTo(0,0);
  const r=REG();const pad=0.12;
  const box=[r.c[0]-pad,r.c[1]-pad,r.c[0]+pad,r.c[1]+pad];
- $('#app').innerHTML=`<div class="card" style="padding:10px"><div class="row"><button class="btn s sm" id="b2d">🗺 رجوع 2D</button><button class="btn s sm" id="b3d">🧊 إمالة</button></div><div class="meta">خريطة 3D (MapLibre) — الأرض في المنطقة مستوية، فاللي هيبان هو الإمالة والدوران وشكل الخط والمزلقانات.</div></div><div id="map3d" style="height:calc(100vh - 230px);min-height:340px;border-radius:14px;overflow:hidden"></div>`;
+ $('#app').innerHTML=`<div class="card" style="padding:10px;margin-bottom:10px"><div class="row"><button class="btn s sm" id="b2d">رجوع للخريطة 2D</button><button class="btn s sm" id="b3d">إمالة / دوران</button></div><div class="meta">خريطة 3D (MapLibre) — الأرض في المنطقة مستوية، فاللي هيبان هو الإمالة والدوران وشكل الخط والمزلقانات.</div></div><div id="map3d" style="height:calc(100vh - 250px);min-height:320px;border-radius:14px;overflow:hidden"></div>`;
  $('#b2d').onclick=()=>{if(M3){M3.remove();M3=null}render()};
  $('#b3d').onclick=()=>{if(M3){M3.easeTo({pitch:M3.getPitch()>20?0:60,bearing:M3.getBearing()>0?0:-25,duration:600})}};
- if(typeof maplibregl==='undefined'){$('#map3d').innerHTML='<div class="card">المكتبة مش محملة</div>';return}
+ if(typeof maplibregl==='undefined'){$('#map3d').innerHTML='<div class="card">بجمل المكتبة…</div>';loadM3().then(()=>vMap3D());return}
  railLoad().then(d=>{
   const lines=d?d.lines.filter(l=>l[0]==='rail'&&l[4].some(p=>inBox(p,box))):[];
   const lcs=d?d.lc.filter(p=>inBox(p,box)):[];
   const feats=lines.map(l=>({type:'Feature',properties:{n:l[3]||''},geometry:{type:'LineString',coordinates:l[4].map(p=>[p[1],p[0]])}}));
-  M3=new maplibregl.Map({container:'map3d',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap'},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:[r.c[1],r.c[0]],zoom:r.z,pitch:0,bearing:0});
-  M3.on('load',()=>{try{M3.setTerrain({source:'dem',exaggeration:1.4})}catch(e){}
+  M3=new maplibregl.Map({container:'map3d',style:'https://tiles.openfreemap.org/styles/liberty',center:[r.c[1],r.c[0]],zoom:r.z-1,pitch:0,bearing:0,attributionControl:true});
+  M3.on('load',()=>{
+   try{M3.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});M3.setTerrain({source:'dem',exaggeration:1.4})}catch(e){}
+   let bsrc=null;
+   try{(M3.getStyle().layers||[]).forEach(l=>{if(l['source-layer']==='building'&&!bsrc)bsrc=l.source})}catch(e){}
+   if(bsrc){try{M3.addLayer({id:'b3d',type:'fill-extrusion',source:bsrc,'source-layer':'building',paint:{'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-color':'#d7cfc3','fill-extrusion-opacity':0.9}})}catch(e){}}
    M3.addSource('rail',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
-   M3.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#e65100','line-width':3,'line-opacity':0.9}});
+   M3.addLayer({id:'rail',type:'line',source:'rail',paint:{'line-color':'#e65100','line-width':3,'line-opacity':0.95}});
    M3.addSource('lc',{type:'geojson',data:{type:'FeatureCollection',features:lcs.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[1],p[0]]}}))}});
    M3.addLayer({id:'lc',type:'circle',source:'lc',paint:{'circle-radius':5,'circle-color':'#6a1b9a','circle-stroke-color':'#fff','circle-stroke-width':2}});
-   setTimeout(()=>{try{M3.easeTo({pitch:55,bearing:-25,duration:1200})}catch(e){}},600);
+   setTimeout(()=>{try{M3.easeTo({pitch:55,bearing:-25,duration:1200})}catch(e){}},700);
   });
  });
 }
+
 window.vMap3D=vMap3D;
 render();net();
 window.__S=()=>S;
