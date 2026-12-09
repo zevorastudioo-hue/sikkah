@@ -44,10 +44,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid 
 #pr{display:none}
 @media print{body>*:not(#pr){display:none!important}#pr{display:block;padding:10px}body{background:#fff;padding:0}}
 .modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}.modal>div{background:#fff;border-radius:18px 18px 0 0;padding:16px;width:100%;max-height:90vh;overflow:auto}
-.wrap{padding:14px}
-.wtitle{font-size:27px;font-weight:800;margin:6px 0 16px;text-align:center}
-.wbig{display:block;width:100%;padding:44px 16px;font-size:34px;font-weight:800;border-radius:26px;border:0;background:var(--ac);color:#14212e}
-.wsub{text-align:center;color:var(--mut);font-size:15px;margin-top:12px}
+.wrap{padding:14px;height:100%;display:flex;flex-direction:column;justify-content:center}
+.wrap.wfull{justify-content:flex-start}
+.wrap.wfull .grid2{flex:1;grid-auto-rows:1fr}
+body.wmode{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:0}
+body.wmode #app{flex:1;min-height:0}
+.wtitle{font-size:30px;font-weight:800;margin:0 0 22px;text-align:center}
+.wbig{display:block;width:100%;padding:64px 16px;font-size:36px;font-weight:800;border-radius:26px;border:0;background:var(--ac);color:#14212e}
+.wsub{text-align:center;color:var(--mut);font-size:16px;margin-top:20px}
 .wlink{display:block;margin:26px auto 0;background:none;border:0;color:var(--mut);font-size:15px;text-decoration:underline}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tcard{background:#fff;border:2px solid var(--ln);border-radius:20px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;color:var(--ink);min-height:116px;text-align:center}
@@ -119,7 +123,7 @@ function nav(){
 }
 function render(){
  if(MODE==='worker'){$('#nav').innerHTML='';$('#nav').style.display='none';vWorker();window.scrollTo(0,0);return}
- $('#nav').style.display='';const hb=document.getElementById('hback'),hg=document.getElementById('heng2'),nn=document.getElementById('net');if(hb)hb.style.display='none';if(hg)hg.style.display='none';if(nn)nn.style.display='';nav();({add:vAdd,list:vList,map:vMap,hot:vHot,rep:vRep})[tab]();window.scrollTo(0,0)}
+ $('#nav').style.display='';const hb=document.getElementById('hback'),hg=document.getElementById('heng2'),nn=document.getElementById('net');if(hb)hb.style.display='none';if(hg)hg.style.display='none';if(nn)nn.style.display='';document.body.classList.remove('wmode');nav();({add:vAdd,list:vList,map:vMap,hot:vHot,rep:vRep})[tab]();window.scrollTo(0,0)}
 function opts(a,v){return a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}
 /* ===== وضع العامل ===== */
 const MODEKEY='sikkah.mode.v1';
@@ -152,6 +156,7 @@ function hdrWorker(){
   H.appendChild(g);g.onclick=()=>{if(confirm('تفتح وضع المهندس؟'))setMode('eng')}}
  g.style.display='';
  const n=document.getElementById('net'); if(n) n.style.display='none';
+ document.body.classList.add('wmode');
 }
 function wBack(){if(W.step==='shot'){W.step='type'}else if(W.step==='type'){W.step='home'}else{return}vWorker()}
 function vWorker(){
@@ -166,7 +171,7 @@ function vWorker(){
   return;
  }
  if(W.step==='type'){
-  A.innerHTML=`<div class="wrap"><div class="wtitle">نوع العطل</div>
+  A.innerHTML=`<div class="wrap wfull"><div class="wtitle">نوع العطل</div>
    <div class="grid2">${WT.map((t,i)=>`<button class="tcard" data-i="${i}">${SV[t[2]]}<span>${esc(t[0])}</span></button>`).join('')}</div>
    </div>`;
   A.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{const t=WT[+b.dataset.i];W.type=t[0];W.key=t[1];W.step='shot';wGeo();vWorker()});
