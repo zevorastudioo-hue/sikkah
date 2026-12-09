@@ -113,7 +113,7 @@ function vAdd(){
  <label>الخطورة</label><div class="chips sev" id="sev">${Object.entries(SEV).map(([k,v])=>`<button type="button" class="chip ${k} ${d.sev===k?'on':''}" data-v="${k}">${v}</button>`).join('')}</div></div>
  <div class="card"><label>الخط</label><select id="line">${opts(LINES,d.line)}</select>
  <div class="row"><div><label>الاتجاه</label><select id="dir">${opts(['نازل','طالع'],d.dir)}</select></div><div><label>الكيلومتر</label><input id="km" type="number" step="0.001" inputmode="decimal" placeholder="مثال: 87.400" value="${esc(d.km||'')}"></div></div>
- <div class="row"><button type="button" class="btn s sm" id="gps">📍 استخدم موقعي (GPS)</button><button type="button" class="btn s sm" id="pickmap">🗺 حدد النقطة على الخريطة</button></div>
+ <div class="row"><button type="button" class="btn s sm" id="gps">استخدم موقعي (GPS)</button><button type="button" class="btn s sm" id="pickmap">حدد النقطة على الخريطة</button></div>
  ${draft.gps?`<div class="meta">إحداثيات محفوظة: ${draft.gps[0].toFixed(5)} , ${draft.gps[1].toFixed(5)}</div>`:''}
  <label>المحطة الأقرب</label><select id="station">${opts(stnList(d.line),d.station)}</select>
  <div class="meta" id="stinfo" style="background:#eef4fb;border-radius:8px;padding:6px;margin-top:4px">${esc(stInfoHtml(d.station))}</div>
