@@ -237,8 +237,9 @@ const REFKEY='sikkah.ref.v1';
 let REF=[];try{REF=JSON.parse(localStorage.getItem(REFKEY)||'[]')}catch(e){REF=[]}
 function refSave(){localStorage.setItem(REFKEY,JSON.stringify(REF))}
 function drawRef(m){const g=L.layerGroup().addTo(m);REF.forEach(r=>{if(r.lat&&r.lon)L.circleMarker([r.lat,r.lon],{radius:5,color:'#111',weight:1,fillColor:'#f5b301',fillOpacity:1}).bindTooltip(r.type+' '+(r.name||'')+' • كم '+r.km).addTo(g)})}
-function refPick(i){if(i==='')return;const r=REF[+i];if(!r)return;const set=(id,v)=>{const e=$('#'+id);if(e&&v!==undefined&&v!=='')e.value=v};
- set('km',r.km);set('line',r.line);set('dir',r.dir);set('station',r.name);if(r.type&&r.type.indexOf('مزلقان')>-1)set('cross',r.name);grab();toast('اتملأ من الخط المرجعي ✔')}
+function refPick(i){if(i==='')return;const r=REF[+i];if(!r)return;
+ const setSel=(id,v)=>{const e=$('#'+id);if(!e||!v)return;if(e.tagName==='SELECT'){if(![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;e.appendChild(o)}e.value=v}else{e.value=v}};
+ setSel('km',r.km);setSel('line',r.line);setSel('dir',r.dir);if(String(r.type).indexOf('محطة')>-1)setSel('station',r.name);if(String(r.type).indexOf('مزلقان')>-1)setSel('cross',r.name);grab();toast('اتملأ من الخط المرجعي ✔')}
 function refCSV(txt){const out=[];const rows=txt.replace(/\r/g,'').split('\n').filter(x=>x.trim());
  rows.slice(1).forEach(l=>{const c=l.split(',');if(c.length<3)return;const o={line:(c[0]||'').trim(),km:parseFloat((c[1]||'').trim())||0,type:(c[2]||'').trim(),name:(c[3]||'').trim(),dir:(c[4]||'').trim(),lat:parseFloat((c[5]||'').trim())||0,lon:parseFloat((c[6]||'').trim())||0};if(o.line||o.name)out.push(o)});return out}
 function vRef(){
@@ -325,6 +326,19 @@ function vPanel(){
       <span class="meta" style="color:${st.c};font-weight:700">${st.t}</span></div>`});
    body+='</div></div>';
   });
+  body+=`<div class="card"><b>دليل المسارات — المقاطع بين المحطات</b>`;
+  let secs=0;
+  Object.keys(byLine).forEach(line=>{
+   const arr=byLine[line].filter(r=>String(r.type).indexOf('محطة')>-1);
+   if(arr.length<2)return;
+   for(let i=0;i<arr.length-1;i++){secs++;body+=`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(arr[i].name||'محطة')} (كم ${ar(arr[i].km)}) ← ${esc(arr[i+1].name||'محطة')} (كم ${ar(arr[i+1].km)}) • طول المقطع ${ar(Math.round((arr[i+1].km-arr[i].km)*10)/10)} كم</div>`}
+  });
+  if(!secs)body+='<div class="meta">محتاج بيانات — لازم محطتين على الأقل في نفس الخط بالكيلومترات.</div>';
+  body+='</div>';
+  const tr=all.filter(r=>String(r.type).indexOf('تراك')>-1);
+  body+=`<div class="card"><b>الأتراك (${ar(tr.length)})</b>`;
+  body+=tr.length?tr.map(r=>`<div class="meta" style="padding:6px 0;border-bottom:1px dashed #dde4ea">${esc(r.name||'-')} • ${esc(r.line)} • كم ${ar(r.km)} • ${esc(r.dir||'')}</div>`).join(''):'<div class="meta">محتاج بيانات — ضيف الأتراك في الخط المرجعي بنوع «تراك».</div>';
+  body+='</div>';
  }
  $('#app').innerHTML=`<div class="card"><b>لوحة المسار — ${esc(reg.n)}</b>
   <div class="meta" style="margin-top:6px;background:#fff3cd;border-radius:8px;padding:8px">⚠️ لوحة عرض وتسجيل فقط — مش تحكم فعلي في إشارات أو قطارات.</div></div>${body}`;
